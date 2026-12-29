@@ -7,7 +7,6 @@ import json
 import math
 import random
 import sys
-import tempfile
 from pathlib import Path
 
 import bpy  # has to come before bmesh
@@ -16,9 +15,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-import posters
-
 DOCS = Path(__file__).resolve().parent / "docs"
+POSTERS = Path(__file__).resolve().parent / "posters"
 PERCENT = int(sys.argv[1]) if len(sys.argv) > 1 else 100
 FONTS = Path("/usr/share/fonts/truetype")
 SERIF = FONTS / "dejavu" / "DejaVuSerifCondensed-Bold.ttf"
@@ -284,6 +282,7 @@ def add_light(loc, power, color, size, rot=(0, 0, 0), kind="AREA"):
     o = bpy.data.objects.new("s", l)
     o.location, o.rotation_euler = loc, rot
     bpy.context.collection.objects.link(o)
+    return o
 
 
 # ---------- parts of the scene ----------
@@ -501,17 +500,15 @@ def wall_lamp(x, z, p):
     add_light((x, 2.08, z - 0.32), 9, (1.0, 0.62, 0.28), 0.05, kind="POINT")
 
 
-def poster(x, z, draw_poster, p):
-    """A framed poster; draw_poster is a function from posters.py."""
-    w, h, y = 1.05, 1.5, 2.2
+def poster(x, z, name, p):
+    """A framed poster; name is a 2:3 image from the posters folder."""
+    w, h, y = 1.02, 1.53, 2.2
     block(x - w / 2 - 0.09, x + w / 2 + 0.09, y + 0.02, y + 0.09, z - h / 2 - 0.09, z + h / 2 + 0.09, p["brass"], 0.025)
 
-    path = Path(tempfile.gettempdir()) / f"poster-{draw_poster.__name__}.png"
-    draw_poster(SERIF).save(path)
-    m = mat(f"poster_{draw_poster.__name__}", roughness=1.0)
+    m = mat(f"poster_{name}", roughness=1.0)
     nodes, links = m.node_tree.nodes, m.node_tree.links
     image = nodes.new("ShaderNodeTexImage")
-    image.image = bpy.data.images.load(str(path))
+    image.image = bpy.data.images.load(str(POSTERS / f"{name}.jpg"))
     b = nodes["Principled BSDF"]
     links.new(image.outputs["Color"], b.inputs["Base Color"])
     links.new(image.outputs["Color"], b.inputs["Emission Color"])
@@ -612,8 +609,8 @@ def build_scene(tall, p):
         cup(2.18, 0.0, 0.09, 0.27, p)
         clapper_and_tickets(-4.5, p)
         popcorn_bucket(-3.73, 0.25, 0.19, 0.4, p, meshes, rng)
-        poster(-4.52, 3.32, posters.la_la_land, p)
-        poster(4.52, 3.32, posters.se7en, p)
+        poster(-4.52, 3.32, "la-la-land", p)
+        poster(4.52, 3.32, "se7en", p)
         curtain(-8.5, -5.35, p)
         curtain(5.35, 8.5, p)
 
@@ -633,7 +630,8 @@ def color_bleed(tall):
     curtain_x = 3.9 if tall else 5.7
     ax = 2.2 if tall else 2.85
     for s in (-1, 1):  # red from the curtains on the floor, counter and wall
-        add_light((s * (curtain_x - 0.4), 0.5, 1.6), 44, (1.0, 0.015, 0.04), 2.4, (math.pi / 2, 0, s * math.pi / 2))
+        red = add_light((s * (curtain_x - 0.4), 0.5, 1.6), 44, (1.0, 0.015, 0.04), 2.4, (math.pi / 2, 0, s * math.pi / 2))
+        red.visible_glossy = False  # or the floor shows a sharp red rectangle
         add_light((s * (2.75 if tall else 2.7), 1.7, 3.5), 14, (1.0, 0.04, 0.03), 0.3, kind="POINT")  # frame of the board on the wall
     add_light((0, 1.75, 4.6), 38, (1.0, 0.17, 0.04), 3.2, (math.pi / 2, 0, 0))  # neon on the wall
     add_light((0, 2.0, 2.0), 34, (0.0, 0.75, 0.52), 5.0, (-math.pi / 2, 0, 0))  # green from the wall on the edges of things
@@ -724,7 +722,7 @@ def make(name, res, visible_width, center_z):
     finish(path)
 
 
-VIEWS = {"wide": ((1920, 1080), 11.3, 2.5), "tall": ((1000, 1800), 7.0, 2.7)}
+VIEWS = {"wide": ((1920, 1080), 12.8, 2.1), "tall": ((1000, 1800), 7.0, 2.7)}
 
 if __name__ == "__main__":
     DOCS.mkdir(exist_ok=True)
