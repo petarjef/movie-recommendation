@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { clackSound, popSound, projectorSound } = require("../docs/sounds.js");
+const { clackSound, popSound, projectorSound, registerSound } = require("../docs/sounds.js");
 
 const RATE = 44100;
 const peak = (samples, from = 0, to = samples.length) => {
@@ -19,7 +19,7 @@ const strength = (samples, hz) => {
 };
 
 test("every sound uses the full volume without distorting", () => {
-  for (const sound of [clackSound(RATE), popSound(RATE), projectorSound(RATE)]) {
+  for (const sound of [clackSound(RATE), popSound(RATE), projectorSound(RATE), registerSound(RATE)]) {
     assert.ok(Math.abs(peak(sound) - 1) < 1e-6);
   }
 });
@@ -37,6 +37,22 @@ test("clack is a sharp hit with a low thud, not a ringing tone", () => {
   assert.ok(peak(clack, 0, RATE * 0.01) > 0.5);
   assert.ok(peak(clack, RATE * 0.12) < 0.05);
   assert.ok(strength(clack, 130) > 3 * strength(clack, 400));
+});
+
+test("cash register: a click of the keys, then the bell, then the drawer hits its end", () => {
+  const register = registerSound(RATE);
+  const part = (from, to) => register.slice(from * RATE, to * RATE);
+  const BELL = 1975, THUD = 95;
+  assert.ok(peak(part(0, 0.02)) > 0.15, "the keys click at once");
+  assert.ok(strength(part(0.16, 0.3), BELL) > 10 * strength(part(0, 0.14), BELL), "the bell comes after the keys");
+  assert.ok(strength(part(0.16, 0.3), BELL) > 5 * strength(part(0.16, 0.3), 1500), "the bell is a clear tone");
+  assert.ok(strength(part(0.42, 0.52), THUD) > 5 * strength(part(0.3, 0.4), THUD), "the drawer stops with a thud");
+});
+
+test("cash register is over in a second and a half", () => {
+  const register = registerSound(RATE);
+  assert.ok(register.length <= RATE * 1.5);
+  assert.ok(peak(register, register.length - 50) < 0.02);
 });
 
 test("no two pops are the same", () => {

@@ -66,7 +66,8 @@ async function readExport(files) {
 
 // Every rated movie gives points to the movies on its list: more for a high rating and a place near
 // the top, and minus points for a low rating. rated is [{ i, rating }], with places in movies.
-function recommend(movies, rated, limit = 60) {
+// With a genre, all ratings still count, but only movies of that genre are returned.
+function recommend(movies, rated, { genre = "", limit = 60 } = {}) {
   const ratings = rated.map((r) => r.rating).filter(Boolean);
   const average = ratings.reduce((a, b) => a + b, 0) / ratings.length;
   const middle = Math.min(average - 0.25, 3.25); // people mostly rate what they like, so 3.5 stars and an average rating are still a plus
@@ -84,7 +85,7 @@ function recommend(movies, rated, limit = 60) {
     });
   }
   return [...scores.values()]
-    .filter((s) => s.points > 0)
+    .filter((s) => s.points > 0 && (!genre || movies[s.i].g.includes(genre)))
     .sort((a, b) => b.points - a.points)
     .slice(0, limit)
     .map(({ i, from }) => ({ i, because: from.sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, liked]) => liked) }));

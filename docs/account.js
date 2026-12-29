@@ -26,16 +26,21 @@
     const count = (list) => list.length.toLocaleString("en");
     const rows = films ? [["Movies you rated", films.filter((f) => f.rating)], ["Of those, on our list", rated.filter((r) => r.rating)]] : [];
     summary.replaceChildren(...rows.flatMap(([label, list]) => [el("dt", "", label), el("dd", "", count(list))]));
+
+    // all genres, and those without a single movie for this person can't be chosen
+    const names = [...new Set(movies.flatMap((m) => m.g))].sort((a, b) => a.localeCompare(b));
+    genre.replaceChildren(new Option("All genres", ""), ...names.map((name) => new Option(name)));
+    for (const option of genre.options) option.disabled = !recommend(movies, rated, { genre: option.value, limit: 1 }).length;
   }
 
   function showMine() {
-    const found = recommend(movies, rated);
+    const found = recommend(movies, rated, { genre: genre.value });
     if (!found.length) return setProblem("None of the movies you rated are on our list, so there is nothing to go by.");
     connect.close();
     query.value = "";
     showNotice("");
     mine = `${found.length} movies for you, based on ${rated.filter((r) => r.rating).length.toLocaleString("en")} ratings`;
-    showList(mine, found.map(({ i, because }) => [i, "you liked: " + because.map((j) => movies[j].t).join(", ")]));
+    showList(mine, found.map(({ i, because }) => [i, "you liked: " + because.map((j) => movies[j].t).join(", ")]), true);
   }
 
   async function add(files) {
@@ -55,6 +60,7 @@
   }
 
   document.getElementById("account").addEventListener("click", async () => {
+    audio.register();
     setProblem("");
     connect.showModal();
     await loaded;
@@ -76,7 +82,11 @@
     if (e.dataTransfer.files.length) add(e.dataTransfer.files);
   });
 
-  document.getElementById("mine").addEventListener("click", showMine);
+  genre.addEventListener("change", showMine);
+  document.getElementById("mine").addEventListener("click", () => {
+    genre.value = "";
+    showMine();
+  });
   document.getElementById("forget").addEventListener("click", () => {
     localStorage.removeItem(KEY);
     use(null);

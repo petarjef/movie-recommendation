@@ -3,7 +3,7 @@
 const audio = (() => {
   const button = document.getElementById("sound");
   let on = localStorage.getItem("sound") !== "off";
-  let context, lobby, clack, pops;
+  let context, lobby, clack, register, pops;
   let level = 0; // how much of the moving lobby is on the screen, set by animations.js
 
   function play(samples, { volume, side = 0, speed = 1, loop = false, delay = 0, to = context.destination }) {
@@ -21,6 +21,7 @@ const audio = (() => {
     lobby = new GainNode(context, { gain: level });
     lobby.connect(context.destination);
     clack = clackSound(context.sampleRate);
+    register = registerSound(context.sampleRate);
     pops = Array.from({ length: 8 }, () => popSound(context.sampleRate));
     play(projectorSound(context.sampleRate), { volume: 0.09, side: 0.4, loop: true, to: lobby });
   }
@@ -58,6 +59,9 @@ const audio = (() => {
     },
     clack(delay) {
       if (on && context) play(clack, { volume: 0.16, delay });
+    },
+    register() {
+      if (on && context) play(register, { volume: 0.25 });
     },
     setLevel(share) {
       level = share;

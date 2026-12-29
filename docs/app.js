@@ -4,6 +4,7 @@ const suggestions = document.getElementById("suggestions");
 const tickets = document.getElementById("tickets");
 const bar = document.getElementById("bar"); // the heading and the EXIT sign, stays in view above the tickets
 const heading = document.getElementById("heading");
+const genre = document.getElementById("genre"); // only next to the movies from account.js
 const notice = document.getElementById("notice");
 const about = document.getElementById("about");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -190,9 +191,10 @@ document.getElementById("exit").addEventListener("click", () => {
 });
 
 // Puts a new list of tickets on the page. list is [[place in movies, reason], ...]
-function showList(text, list) {
+function showList(text, list, withGenres = false) {
   changeTickets(() => {
     heading.textContent = text;
+    genre.hidden = !withGenres;
     bar.hidden = !list.length;
     tickets.replaceChildren(...list.map(([i, reason], n) => ticket(i, reason, n + 1)));
   });

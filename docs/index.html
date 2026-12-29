@@ -7,15 +7,15 @@
   <meta name="description" content="Type in a movie you like and get a list of similar ones.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>">
   <!-- raise ?v= after changing an image, css or js file, so browsers drop the old copy -->
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <header class="lobby">
     <div class="scene">
       <div class="film">
         <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcset="lobby-tall.jpg?v=14">
-          <img src="lobby-wide.jpg?v=14" alt="Art deco cinema box office with a popcorn machine, a drinks fountain and a film projector">
+          <source media="(max-aspect-ratio: 9/10)" srcset="lobby-tall.jpg?v=15">
+          <img src="lobby-wide.jpg?v=15" alt="Art deco cinema box office with a popcorn machine, a drinks fountain and a film projector">
         </picture>
         <button id="account" type="button" title="Your Letterboxd account" aria-label="Your Letterboxd account"></button>
       </div>
@@ -39,6 +39,7 @@
   <main>
     <div id="bar" hidden>
       <h2 id="heading"></h2>
+      <select id="genre" aria-label="Genre" hidden></select>
       <button id="exit" type="button" title="Back to the top" aria-label="Exit, back to the top">EXIT <span aria-hidden="true">▲</span></button>
     </div>
     <ol id="tickets"></ol>
@@ -70,15 +71,15 @@
 
   <footer id="tmdb" hidden>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 
-  <script src="search.js?v=14"></script>
-  <script src="reasons.js?v=14"></script>
-  <script src="letterboxd.js?v=14"></script>
-  <script src="app.js?v=14"></script>
-  <script src="account.js?v=14"></script>
-  <script src="grain.js?v=14"></script>
-  <script src="sounds.js?v=14"></script>
-  <script src="audio.js?v=14"></script>
-  <script src="popcorn.js?v=14"></script>
-  <script src="animations.js?v=14"></script>
+  <script src="search.js?v=15"></script>
+  <script src="reasons.js?v=15"></script>
+  <script src="letterboxd.js?v=15"></script>
+  <script src="app.js?v=15"></script>
+  <script src="account.js?v=15"></script>
+  <script src="grain.js?v=15"></script>
+  <script src="sounds.js?v=15"></script>
+  <script src="audio.js?v=15"></script>
+  <script src="popcorn.js?v=15"></script>
+  <script src="animations.js?v=15"></script>
 </body>
 </html>

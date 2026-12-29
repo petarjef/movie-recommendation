@@ -22,7 +22,7 @@ FONTS = Path("/usr/share/fonts/truetype")
 SERIF = FONTS / "dejavu" / "DejaVuSerifCondensed-Bold.ttf"
 EYE = 1.95  # eye height
 COUNTER_TOP = 1.24  # top surface of the counter
-REGISTER = (0.92, 0.85)  # width and height of the cash register, which can be clicked on the site
+REGISTER = (0.84, 0.85)  # width and height of the cash register, which can be clicked on the site
 # where the popcorn machine and the projector stand: x, (x, projector size)
 PLACEMENT = {"wide": {"popcorn": -2.85, "projector": (4.25, 1.0)}, "tall": {"popcorn": -2.2, "projector": (1.24, 0.85)}}
 # the lit board: (height of its center, width, height)
@@ -139,6 +139,9 @@ def palette():
         cream=mat("cream", (0.8, 0.68, 0.45), 0.45, ao=0.08),
         teal=mat("teal", (0.006, 0.17, 0.15), 0.3, coat=0.5),
         black=mat("black", (0.008, 0.008, 0.009), 0.3),
+        register=mat("register", (0.72, 0.7, 0.66), 0.32, coat=0.4, ao=0.06),
+        drawer=mat("drawer", (0.2, 0.2, 0.2), 0.4, ao=0.06),
+        display=mat("display", (0.004, 0.004, 0.005), 0.25),
         bulb=mat("bulb", (1.0, 0.6, 0.22), glow=9.0),
         neon=mat("neon", (1.0, 0.22, 0.09), glow=5.0),
         board=mat("board", (0.9, 0.82, 0.64), 0.35, glow=0.72),
@@ -504,39 +507,40 @@ def letterboxd_dots(x, y, z, r):
 
 
 def cash_register(x, p):
-    """An old brass register seen from the customer's side: the keys are on the other side, and
-    the window on top, where the price pops up, shows the logo."""
-    z, (width, height) = COUNTER_TOP, REGISTER
-    k = width / 2
-    # the back of the drawer
-    block(x - k, x + k, -0.04, 0.46, z + 0.015, z + 0.16, p["brass"], 0.022)
-    block(x - k + 0.05, x + k - 0.05, -0.05, -0.03, z + 0.045, z + 0.13, p["walnut"], 0.006)
-    block(x - k - 0.012, x + k + 0.012, -0.052, 0.47, z, z + 0.022, p["brass"], 0.008)
-    # body with a fluted lower half and the sign
-    b = k - 0.08
-    block(x - b, x + b, 0.05, 0.44, z + 0.15, z + 0.56, p["brass"], 0.035)
-    block(x - b + 0.04, x + b - 0.04, 0.035, 0.06, z + 0.19, z + 0.325, p["walnut"], 0.006)
-    for i in range(13):
-        dx = (i - 6) * 0.05
-        tube([(x + dx, 0.036, z + 0.195), (x + dx, 0.036, z + 0.32)], 0.013, p["brass"])
-    block(x - b + 0.04, x + b - 0.04, 0.035, 0.06, z + 0.35, z + 0.52, p["black"], 0.01)
-    tube([(x + s * (b - 0.04), 0.034, z + h) for s, h in ((-1, 0.35), (1, 0.35), (1, 0.52), (-1, 0.52))], 0.01, p["brass"], True)
-    add_text("ACCOUNT", x, 0.028, z + 0.435, 0.17, p["board"], 2 * b - 0.16)
-    # the crank on the side
-    cone(x - b, 0.24, z + 0.36, 0.04, 0.03, 0.03, [p["brass"]], 32, rot=(0, -math.pi / 2, 0))
-    tube([(x - b, 0.24, z + 0.36), (x - b - 0.045, 0.24, z + 0.36), (x - b - 0.045, 0.24, z + 0.5)], 0.011, p["brass"])
-    add_object(ball_mesh("knob", 0.033, p["cherry"]), (x - b - 0.045, 0.24, z + 0.52))
-    # the price window: a box with a frame, glass in front and the logo inside
-    w, bottom, top, edge = b - 0.03, z + 0.59, z + height, 0.034
-    block(x - w + 0.05, x + w - 0.05, 0.12, 0.38, z + 0.54, bottom + 0.02, p["brass"], 0.012)
-    block(x - w, x + w, 0.24, 0.38, bottom, top, p["brass"], 0.03)
-    block(x - w + 0.02, x + w - 0.02, 0.225, 0.245, bottom + 0.02, top - 0.02, p["black"], 0)
-    block(x - w, x + w, 0.1, 0.25, bottom, bottom + edge, p["brass"], 0.012)
-    block(x - w, x + w, 0.1, 0.25, top - edge, top, p["brass"], 0.012)
-    for s in (-1, 1):
-        block(x + s * (w - edge / 2) - edge / 2, x + s * (w - edge / 2) + edge / 2, 0.1, 0.25, bottom, top, p["brass"], 0.012)
-    letterboxd_dots(x, 0.21, (bottom + top) / 2, 0.08)
-    block(x - w + 0.01, x + w - 0.01, 0.125, 0.128, bottom + 0.01, top - 0.01, glass(), 0)
+    """A modern register seen from the customer's side, turned a little so its slope shows.
+    The screen on the pole has the logo, and the sign is under it."""
+    z, y = COUNTER_TOP, 0.16
+    w, d = 0.35, 0.25  # half of the width and the depth of the drawer
+    white, grey = p["register"], p["drawer"]
+
+    def body():
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                cone(x + sx * (w - 0.05), y + sy * (d - 0.05), z, 0.022, 0.022, 0.02, [p["black"]], 20)
+        block(x - w, x + w, y - d, y + d, z + 0.01, z + 0.18, grey, 0.018)
+        # the side view of the body: a high back and a slope down to the keys, which face the cashier
+        curve = [(0.40 - 0.19 * t ** 2 * (3 - 2 * t), 0.05 + 0.33 * t) for t in (i / 14 for i in range(15))]
+        side = [(-d + 0.012, 0.19), (-d + 0.03, 0.40)] + [(-d + run, h) for h, run in curve] + [(d - 0.02, 0.19)]
+        k, n = w - 0.012, len(side)
+        verts = [(sx * k, a, b) for sx in (-1, 1) for a, b in side]
+        faces = [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+        shell = add_object(make_mesh("register", verts, faces, [white]), (x, y, z))
+        mod = shell.modifiers.new("b", "BEVEL")
+        mod.width, mod.segments, mod.angle_limit = 0.016, 4, math.radians(40)
+        block(x - k + 0.012, x + k - 0.012, y - d + 0.02, y + d - 0.03, z + 0.178, z + 0.194, p["black"], 0)  # the gap over the drawer
+        o = add_text("ACCOUNT", x, y - d + 0.018, z + 0.295, 0.17, p["black"], 2 * k - 0.1, 0.006)
+        o.rotation_euler.x -= math.atan2(0.018, 0.21)  # the back leans a little
+        tube([(x, y - 0.12, z + 0.38), (x, y - 0.12, z + 0.62)], 0.03, white)
+        cone(x, y - 0.12, z + 0.395, 0.055, 0.045, 0.02, [white], 32)
+
+    def screen():
+        sw, low, high = 0.33, z + 0.53, z + REGISTER[1]
+        block(x - sw, x + sw, y - 0.18, y - 0.12, low, high, p["black"], 0.016)
+        block(x - sw + 0.02, x + sw - 0.02, y - 0.183, y - 0.17, low + 0.02, high - 0.02, p["display"], 0.004)
+        letterboxd_dots(x, y - 0.187, (low + high) / 2, 0.085)
+
+    into_group("register", (x, y, z), body).rotation_euler.z = math.radians(24)
+    into_group("screen", (x, y - 0.12, z), screen).rotation_euler.z = math.radians(8)
 
 
 def wall_lamp(x, z, p):

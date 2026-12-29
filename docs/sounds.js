@@ -51,6 +51,31 @@ function clackSound(rate) {
   }));
 }
 
+// An old cash register, "ka-ching": the keys click, the bell rings, the drawer rolls out, hits its end and the coins jump
+function registerSound(rate) {
+  const length = Math.round(rate * 1.4);
+  const bell = [[1975, 1, 0.3], [1983, 0.45, 0.27], [5350, 0.4, 0.13], [9900, 0.14, 0.05]]; // Hz, volume, seconds
+  const [BELL, DRAWER, END] = [0.15, 0.2, 0.42]; // when each part starts, in seconds
+  const coins = Array.from({ length: 9 }, () => [END + 0.01 + Math.random() * 0.22, 4200 + Math.random() * 4300, 0.04 + Math.random() * 0.07]);
+
+  const hits = new Float32Array(length);
+  for (const [at, volume, fade] of [[0, 0.7, 0.005], [0.06, 1, 0.012], [END, 0.9, 0.012]]) {
+    for (let i = 0; i < rate * 0.08; i++) hits[Math.round(at * rate) + i] += noise() * volume * Math.exp(-i / rate / fade);
+  }
+  const metal = fullVolume(bandpass(hits, rate, 1300, 0.7));
+  const wheels = fullVolume(bandpass(new Float32Array(length).map(noise), rate, 420, 0.8));
+
+  const ring = (t, hz, fade) => (t < 0 ? 0 : Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / fade) * Math.min(1, t / 0.0008));
+  return fullVolume(metal.map((s, i) => {
+    const t = i / rate;
+    let sum = s * 0.55 + 0.6 * ring(t - END, 95, 0.045);
+    if (t > DRAWER && t < END) sum += wheels[i] * 0.22 * ((t - DRAWER) / (END - DRAWER));
+    for (const [hz, volume, fade] of bell) sum += 0.6 * volume * ring(t - BELL, hz, fade);
+    for (const [at, hz, volume] of coins) sum += volume * ring(t - at, hz, 0.035);
+    return sum;
+  }));
+}
+
 // Two seconds of film running through a projector, made to be looped: the claw clicks twice per frame over a quiet motor
 function projectorSound(rate) {
   const frame = rate / FRAMES_PER_SECOND;
@@ -67,4 +92,4 @@ function projectorSound(rate) {
   return fullVolume(claw.map((s, i) => s + air[i] * 0.1 + 0.05 * Math.sin((2 * Math.PI * 96 * i) / rate)));
 }
 
-if (typeof module !== "undefined") module.exports = { clackSound, popSound, projectorSound };
+if (typeof module !== "undefined") module.exports = { clackSound, popSound, projectorSound, registerSound };

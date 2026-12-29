@@ -85,7 +85,20 @@ test("every movie says which liked movies brought it, the strongest first", () =
   assert.deepStrictEqual(found.find(({ i }) => i === 3).because, [1, 0]);
 });
 
+// a liked movie with five similar ones; every other one of them is a comedy
+const MANY = [{ g: ["Drama"], s: [1, 2, 3, 4, 5] }, ...[1, 2, 3, 4, 5].map((n) => ({ g: n % 2 ? ["Drama"] : ["Drama", "Comedy"], s: [] }))];
+const found = (options) => recommend(MANY, [{ i: 0, rating: 5 }], options).map(({ i }) => i);
+
 test("the list has a limit", () => {
-  const many = [{ s: [1, 2, 3, 4, 5] }, ...Array(5).fill({ s: [] })];
-  assert.strictEqual(recommend(many, [{ i: 0, rating: 5 }], 3).length, 3);
+  assert.deepStrictEqual(found({ limit: 3 }), [1, 2, 3]);
+});
+
+test("only movies of the chosen genre, and the ratings of all genres still count", () => {
+  assert.deepStrictEqual(found({ genre: "Comedy" }), [2, 4]);
+  assert.deepStrictEqual(found({ genre: "Western" }), []);
+  assert.deepStrictEqual(found({ genre: "" }), [1, 2, 3, 4, 5]);
+});
+
+test("the genre is chosen before the limit, so its list is as long as it can be", () => {
+  assert.deepStrictEqual(found({ genre: "Comedy", limit: 2 }), [2, 4]);
 });
