@@ -260,8 +260,11 @@ html:has(#about[open]) { overflow: hidden; scrollbar-gutter: stable; }
 #about .plot { line-height: 1.5; border-top: 2px dashed rgba(42, 20, 16, 0.4); padding-top: 14px; margin-top: 4px; }
 #about dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
 #about dt { color: var(--red); font-weight: bold; }
+#about dd a { color: var(--ink); font-weight: bold; text-underline-offset: 3px; }
+#about dd a:hover, #about dd a:focus-visible { color: var(--red); }
 #about .similar {
   position: sticky; bottom: 16px; /* always in view, even when the text is long */
+  box-shadow: 0 0 0 8px var(--cream), 0 16px 0 8px var(--cream); /* hides the text that goes under it */
   margin-top: auto; align-self: start; padding: 13px 22px; cursor: pointer;
   background: var(--red); color: #fff; border: 0; border-radius: 8px; font: bold 16px "Trebuchet MS", system-ui, sans-serif;
 }

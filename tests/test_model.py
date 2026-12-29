@@ -76,7 +76,8 @@ def test_export(tmp_path):
     assert d["demo"] is True
     assert len(d["movies"]) == len(MOVIES)
     dune = d["movies"][find("Dune", 2021)]
-    assert set(dune) == {"t", "o", "y", "r", "p", "g", "d", "a", "k", "s"}
+    assert set(dune) == {"i", "t", "o", "y", "r", "p", "g", "d", "a", "k", "v", "s"}
+    assert dune["i"] == 1
     assert dune["d"] == ["Denis Villeneuve"]
     assert dune["g"] == ["Science Fiction", "Adventure"]
     assert all(isinstance(i, int) for i in dune["s"])

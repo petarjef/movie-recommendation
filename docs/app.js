@@ -77,6 +77,14 @@ function loadPlots() {
   return plots;
 }
 
+function link(text, url) {
+  const a = el("a", "", text + " ↗");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
 // The window with more about one movie, and a button that finds movies similar to it
 function openAbout(i) {
   const m = movies[i];
@@ -85,10 +93,17 @@ function openAbout(i) {
   const plot = el("p", "plot", "Loading…");
   loadPlots().then((all) => (plot.textContent = all ? all[i] || "This movie has no description." : "The description couldn't load."));
 
-  const people = el("dl");
+  const more = el("dl");
+  const row = (label, content) => {
+    const dd = el("dd");
+    dd.append(content);
+    more.append(el("dt", "", label), dd);
+  };
   for (const [label, names] of [["Directed by", m.d], ["Starring", m.a], ["Themes", m.k.slice(0, 8)]]) {
-    if (names.length) people.append(el("dt", "", label), el("dd", "", names.join(", ")));
+    if (names.length) row(label, names.join(", "));
   }
+  row("Trailer", m.v ? link("Watch on YouTube", "https://www.youtube.com/watch?v=" + encodeURIComponent(m.v)) : "N/A");
+  row("Letterboxd", link("Rating and reviews", "https://letterboxd.com/tmdb/" + m.i));
 
   const similar = el("button", "similar", "Find similar movies");
   similar.type = "button";
@@ -103,7 +118,7 @@ function openAbout(i) {
   close.addEventListener("click", () => about.close());
 
   const text = el("div", "text");
-  text.append(title, ...(m.o ? [el("p", "original", m.o)] : []), el("p", "facts", facts(m, 4)), plot, people, similar);
+  text.append(title, ...(m.o ? [el("p", "original", m.o)] : []), el("p", "facts", facts(m, 4)), plot, more, similar);
   about.replaceChildren(poster(m, "w500"), text, close);
   about.showModal();
   about.scrollTop = 0;

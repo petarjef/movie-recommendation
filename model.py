@@ -156,6 +156,7 @@ def export(movies, recommendations, path, demo=False):
         original = m.get("original")
         out.append(
             {
+                "i": m["id"],  # for the link to Letterboxd
                 "t": m["title"],
                 "o": original if original != m["title"] else None,
                 "y": m.get("year"),
@@ -166,6 +167,7 @@ def export(movies, recommendations, path, demo=False):
                 "d": m.get("directors") or [],
                 "a": m.get("actors") or [],
                 "k": m.get("keywords") or [],
+                "v": m.get("trailer"),  # the key of the YouTube video
                 "s": recommendations[i],
             }
         )

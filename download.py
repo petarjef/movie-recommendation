@@ -48,6 +48,14 @@ def fetch(path, key, params=None):
     raise RuntimeError(f"TMDB is not responding: {path}")
 
 
+def find_trailer(videos):
+    """Returns the YouTube key of the trailer, or None if there isn't one."""
+    trailers = [v for v in videos if v.get("type") == "Trailer" and v.get("site") == "YouTube" and v.get("key")]
+    # the newer official ones are often for anniversaries and re-releases
+    trailers.sort(key=lambda v: (not v.get("official"), v.get("published_at") or "9999"))
+    return trailers[0]["key"] if trailers else None
+
+
 def extract_movie(d):
     """Keeps only the parts of the TMDB response that the model and the site need."""
     credits = d.get("credits") or {}
@@ -66,6 +74,7 @@ def extract_movie(d):
         "directors": [c["name"] for c in credits.get("crew", []) if c.get("job") == "Director"],
         "actors": [c["name"] for c in credits.get("cast", [])[:5]],
         "series": (d.get("belongs_to_collection") or {}).get("name"),
+        "trailer": find_trailer((d.get("videos") or {}).get("results", [])),
     }
 
 
@@ -83,10 +92,22 @@ def load_cache(path):
 
 def download_movie(movie_id, key):
     try:
-        d = fetch(f"/movie/{movie_id}", key, {"append_to_response": "credits,keywords", "language": "en-US"})
+        d = fetch(f"/movie/{movie_id}", key, {"append_to_response": "credits,keywords,videos", "language": "en-US"})
+        if not d:
+            return None
+        movie = extract_movie(d)
+        language = d.get("original_language") or "en"
+        if not movie["trailer"] and language != "en":  # the first answer has only the English ones
+            videos = fetch(f"/movie/{movie_id}/videos", key, {"language": language})
+            movie["trailer"] = find_trailer((videos or {}).get("results", []))
+        return movie
     except (RuntimeError, HTTPError, json.JSONDecodeError):
         return None
-    return extract_movie(d) if d else None
+
+
+def to_download(ids, done):
+    """The movies that aren't saved yet, or were saved before trailers were added."""
+    return [i for i in ids if "trailer" not in done.get(i, {})]
 
 
 def list_ids(key):
@@ -113,7 +134,7 @@ def main():
     print("Getting the list of movies...")
     ids = list_ids(key)
     done = load_cache(CACHE)
-    remaining = [i for i in ids if i not in done]
+    remaining = to_download(ids, done)
     print(f"Movies: {len(ids)}, still to download: {len(remaining)}.")
 
     # if the last run stopped in the middle of a line, the next write starts on a new one
@@ -139,8 +160,9 @@ def main():
     with gzip.open(OUTPUT, "wt", encoding="utf-8") as f:
         json.dump(movies, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Done. Movies written to {OUTPUT.name}: {len(movies)}")
-    if len(movies) < len(ids):
-        print(f"{len(ids) - len(movies)} failed. Run it again to retry only those.")
+    failed = to_download(ids, done)
+    if failed:
+        print(f"{len(failed)} failed. Run it again to retry only those.")
 
 
 if __name__ == "__main__":

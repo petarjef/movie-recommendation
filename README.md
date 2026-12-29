@@ -1,6 +1,6 @@
 # Movie Recommendation
 
-Type in a movie you like and get a list of similar ones. It knows 9,823 movies.
+Type in a movie you like and get a list of similar ones. It knows 9,882 movies.
 
 Try it: https://petarjef.github.io/movie-recommendation/
 
@@ -18,11 +18,11 @@ Then it compares every movie with every other one and gives each pair a similari
 
 Only movies above a set similarity get on the list, so its length depends on the movie. Usually it is about 18, but it can be 3 or more than 100.
 
-To check it, I looked at movies that belong to a series. On average 91% of the other parts of a series show up in the first 12 recommendations. With genre alone it is 22%.
+To check it, I looked at movies that belong to a series. On average 91% of the other parts of a series show up in the first 12 recommendations. With genre alone it is 21%.
 
 ## The website
 
-The website only reads those saved lists, so it runs on GitHub Pages without a server. Search for a movie and the similar ones come out as cinema tickets. Each ticket says why the movie was picked, for example the same director or shared themes. Click a ticket to read what the movie is about, and from there you can look for movies similar to that one.
+The website only reads those saved lists, so it runs on GitHub Pages without a server. Search for a movie and the similar ones come out as cinema tickets. Each ticket says why the movie was picked, for example the same director or shared themes. Click a ticket to read what the movie is about and watch the trailer, and from there you can look for movies similar to that one.
 
 The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector and the bell on the counter have sounds, which are computed in the browser with JavaScript. Click the bell to ring it.
 

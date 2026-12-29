@@ -1,6 +1,7 @@
 import json
 
-from download import extract_movie, load_cache
+import download
+from download import download_movie, extract_movie, find_trailer, load_cache, to_download
 
 FULL = {
     "id": 438631,
@@ -45,3 +46,43 @@ def test_cache_skips_a_half_written_line(tmp_path):
     p = tmp_path / "c.jsonl"
     p.write_text(json.dumps({"id": 1, "title": "A"}) + "\n" + '{"id": 2, "tit', encoding="utf-8")
     assert list(load_cache(p)) == [1]
+
+
+def video(key, type="Trailer", site="YouTube", official=True, published="2021-07-22"):
+    return {"key": key, "type": type, "site": site, "official": official, "published_at": published}
+
+
+def test_trailer_is_the_oldest_official_one_on_youtube():
+    videos = [
+        video("anniversary", published="2031-01-01"),
+        video("fan", official=False, published="2020-01-01"),
+        video("first"),
+        video("clip", type="Clip", published="2019-01-01"),
+        video("vimeo", site="Vimeo", published="2019-01-01"),
+    ]
+    assert find_trailer(videos) == "first"
+
+
+def test_no_trailer():
+    assert find_trailer([]) is None
+    assert find_trailer([video("clip", type="Clip")]) is None
+    assert extract_movie({"id": 1, "title": "X"})["trailer"] is None
+
+
+def test_foreign_movie_without_an_english_trailer_gets_one_in_its_own_language(monkeypatch):
+    asked = []
+
+    def fetch(path, key, params=None):
+        asked.append((path, params.get("language")))
+        if path.endswith("/videos"):
+            return {"results": [video("french")]}
+        return {"id": 194, "title": "Amélie", "original_language": "fr", "videos": {"results": []}}
+
+    monkeypatch.setattr(download, "fetch", fetch)
+    assert download_movie(194, "key")["trailer"] == "french"
+    assert asked == [("/movie/194", "en-US"), ("/movie/194/videos", "fr")]
+
+
+def test_movies_saved_before_there_were_trailers_are_downloaded_again():
+    done = {1: {"id": 1}, 2: {"id": 2, "trailer": None}, 3: {"id": 3, "trailer": "abc"}}
+    assert to_download([1, 2, 3, 4], done) == [1, 4]
