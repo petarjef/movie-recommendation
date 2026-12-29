@@ -131,6 +131,38 @@ h2 { text-align: center; color: var(--gold); font-size: 22px; padding: 28px 0 18
 #tickets li { display: flex; animation: appear 0.35s ease-out backwards; }
 @keyframes appear { from { opacity: 0; transform: translateY(18px); } }
 
+/* Choosing a movie moves the film by one frame: the page backs off a little so the edges of the
+   film show, the old frame slides down, the new one comes from above and settles in place */
+#tickets.still li { animation: none; }
+main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the tickets fill a whole frame */
+::view-transition {
+  --pitch: 25vh; /* four holes per frame, like on real film */
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 25' preserveAspectRatio='none'%3E%3Crect y='7' width='28' height='11' rx='2.5' fill='%23f6e2b8'/%3E%3C/svg%3E");
+  background: var(--hole) 1.1vw 0 / 2.8vw var(--pitch) repeat-y, var(--hole) calc(100% - 1.1vw) 0 / 2.8vw var(--pitch) repeat-y, #0d0705;
+  animation: film-edge 1s both;
+}
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: frame-out 1s both; }
+::view-transition-new(root) { animation-name: frame-in; }
+@keyframes frame-out {
+  0% { transform: none; animation-timing-function: ease-out; }
+  20% { transform: scale(0.9); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  66%, 100% { transform: translateY(102%) scale(0.9); }
+}
+@keyframes frame-in {
+  0%, 20% { transform: translateY(-100%) scale(0.9); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  66% { transform: translateY(2%) scale(0.9); }
+  73% { transform: translateY(-1%) scale(0.9); }
+  80% { transform: scale(0.9); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes film-edge { /* the holes move together with the frames */
+  0%, 20% { background-position-y: 0; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  66% { background-position-y: 102vh; }
+  73% { background-position-y: 99vh; }
+  80%, 100% { background-position-y: 100vh; }
+}
+
 /* Ticket */
 .ticket {
   --stub: 44px;
@@ -173,6 +205,7 @@ footer {
 
 @media (max-aspect-ratio: 9/10) { /* taller image, for phones (the same breakpoint as in <picture>) */
   .scene { --ratio: calc(5 / 9); --anchor: 52%; }
+  ::view-transition { --pitch: 12.5vh; }
   .board { left: 16.62%; top: 40.5%; width: 66.76%; height: 6.65%; }
   #bell { left: 47.51%; top: 59.55%; width: 4.97%; height: 1.97%; }
   #query { font-size: clamp(16px, 4.5cqw, 40px); }

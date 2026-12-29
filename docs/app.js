@@ -81,16 +81,33 @@ function ticket(i, reason, number) {
   return li;
 }
 
+// Changes the page like a projector changes the slide: the old one slides down and the new one
+// comes in from above (the movement is in style.css). Older browsers just scroll to the tickets.
+function changeSlide(update) {
+  const slides = document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  tickets.classList.toggle("still", Boolean(slides));
+  if (!slides) {
+    update();
+    heading.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  document.startViewTransition(() => {
+    update();
+    heading.scrollIntoView({ behavior: "instant", block: "start" });
+  });
+}
+
 function show(i) {
   const m = movies[i];
   query.value = m.t;
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
-  heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
-  heading.hidden = !m.s.length;
-  tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
   showNotice(m.s.length ? "" : "Not enough data for this movie.");
-  heading.scrollIntoView({ behavior: "smooth", block: "start" });
+  changeSlide(() => {
+    heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
+    heading.hidden = !m.s.length;
+    tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
+  });
 }
 
 query.addEventListener("input", () => {
