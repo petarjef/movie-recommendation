@@ -22,6 +22,7 @@ FONTS = Path("/usr/share/fonts/truetype")
 SERIF = FONTS / "dejavu" / "DejaVuSerifCondensed-Bold.ttf"
 EYE = 1.95  # eye height
 COUNTER_TOP = 1.24  # top surface of the counter
+BELL_SIZE = 1.6  # the bell on the counter can be clicked on the site, so it is larger than life
 # where the popcorn machine and the projector stand: x, (x, projector size)
 PLACEMENT = {"wide": {"popcorn": -2.85, "projector": (4.25, 1.0)}, "tall": {"popcorn": -2.2, "projector": (1.24, 0.85)}}
 # the lit board: (height of its center, width, height)
@@ -290,9 +291,9 @@ def add_light(loc, power, color, size, rot=(0, 0, 0), kind="AREA"):
 def floor(p):
     a = 0.8
     tiles = bpy.data.collections.new("floor")
-    tiles.objects.link(block(-10, 10, -9.4, 2.6, -0.07, -0.006, mat("grout", (0.004, 0.004, 0.004), 1.0), 0))
+    tiles.objects.link(block(-10, 10, -15, 2.6, -0.07, -0.006, mat("grout", (0.004, 0.004, 0.004), 1.0), 0))
     for i in range(-12, 13):
-        for j in range(-12, 3):
+        for j in range(-19, 3):
             tiles.objects.link(block(
                 i * a - a / 2 + 0.004, i * a + a / 2 - 0.004, j * a - a / 2 + 0.004 + 0.6, j * a + a / 2 - 0.004 + 0.6,
                 -0.06, 0.0, p["floor_black" if (i + j) % 2 else "floor_white"], 0.004))
@@ -485,11 +486,12 @@ def clapper_and_tickets(x, p):
 
 
 def desk_bell(x, p):
-    cone(x, 0.08, COUNTER_TOP, 0.11, 0.11, 0.02, [p["black"]])
+    k = BELL_SIZE
+    cone(x, 0.08, COUNTER_TOP, 0.11 * k, 0.11 * k, 0.02 * k, [p["black"]])
     profile = [(0.095, 0.02), (0.085, 0.065), (0.055, 0.095), (0.012, 0.11)]
     for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
-        cone(x, 0.08, COUNTER_TOP + z0, r0, r1, z1 - z0, [p["brass"]], cap=False)
-    add_object(ball_mesh("bell", 0.022, p["brass"]), (x, 0.08, COUNTER_TOP + 0.135))
+        cone(x, 0.08, COUNTER_TOP + z0 * k, r0 * k, r1 * k, (z1 - z0) * k, [p["brass"]], cap=False)
+    add_object(ball_mesh("bell", 0.022 * k, p["brass"]), (x, 0.08, COUNTER_TOP + 0.135 * k))
 
 
 def wall_lamp(x, z, p):
@@ -614,8 +616,8 @@ def build_scene(tall, p):
         popcorn_bucket(-3.73, 0.25, 0.19, 0.4, p, meshes, rng)
         poster(-4.52, 3.32, "la-la-land", p)
         poster(4.52, 3.32, "se7en", p)
-        curtain(-8.5, -5.35, p)
-        curtain(5.35, 8.5, p)
+        curtain(-11, -5.35, p)
+        curtain(5.35, 11, p)
 
     # lights: a warm main one from the side (soft shadows), a cold one from the other, a gentle one from above
     add_light((-6, -5, 6.5), 420, (1.0, 0.82, 0.62), 2.2, (math.radians(52), 0, math.radians(-48)))
@@ -719,22 +721,27 @@ def set_up(name, res, visible_width, center_z):
 
 def make(name, res, visible_width, center_z):
     scene, camera, path = set_up(name, res, visible_width, center_z)
+    # where the search field and the bell are, in percent, for docs/style.css
     z, board_width, board_height = MARQUEE[name]
-    a = world_to_camera_view(scene, camera, Vector((-board_width / 2, 0.2, z + board_height / 2)))
-    b = world_to_camera_view(scene, camera, Vector((board_width / 2, 0.2, z - board_height / 2)))
-    place = {"left": round(a.x * 100, 2), "top": round((1 - a.y) * 100, 2),
-             "width": round((b.x - a.x) * 100, 2), "height": round((a.y - b.y) * 100, 2)}
-    print("BOARD", name, json.dumps(place), flush=True)
+    for label, half, y, top, bottom in (
+        ("BOARD", board_width / 2, 0.2, z + board_height / 2, z - board_height / 2),
+        ("BELL", 0.11 * BELL_SIZE, 0.08, COUNTER_TOP + 0.157 * BELL_SIZE, COUNTER_TOP),
+    ):
+        a = world_to_camera_view(scene, camera, Vector((-half, y, top)))
+        b = world_to_camera_view(scene, camera, Vector((half, y, bottom)))
+        place = {"left": round(a.x * 100, 2), "top": round((1 - a.y) * 100, 2),
+                 "width": round((b.x - a.x) * 100, 2), "height": round((a.y - b.y) * 100, 2)}
+        print(label, name, json.dumps(place), flush=True)
     bpy.ops.render.render(write_still=True)
     finish(path)
     if name == "wide":  # a 16:9 piece for the README
         image = Image.open(path)
         w, h = image.size
-        top = round((h - w * 9 / 16) * 0.52)
+        top = round((h - w * 9 / 16) * 0.56)
         image.crop((0, top, w, top + round(w * 9 / 16))).save(DOCS / "preview.jpg", quality=88)
 
 
-VIEWS = {"wide": ((1920, 1700), 12.8, 2.5), "tall": ((1000, 1800), 7.0, 2.7)}
+VIEWS = {"wide": ((2240, 1680), 14.8, 2.5), "tall": ((1000, 1800), 7.0, 2.7)}
 
 if __name__ == "__main__":
     DOCS.mkdir(exist_ok=True)

@@ -86,7 +86,7 @@ function show(i) {
   query.value = m.t;
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
-  heading.textContent = `Movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
+  heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
   heading.hidden = !m.s.length;
   tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
   showNotice(m.s.length ? "" : "Not enough data for this movie.");

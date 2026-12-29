@@ -81,7 +81,7 @@ def reel_frames(name):
     right, bottom = on_image(sc, camera, (machine_x + 0.44, 0.44, s.COUNTER_TOP + 0.34))
     return {
         "reels": {"x": x0 / res[0], "y": y0 / res[1], "w": (x1 - x0) / res[0], "h": (y1 - y0) / res[1],
-                     "image": f"reels-{name}.webp", "frames": FRAMES},
+                  "image": f"reels-{name}.webp", "frames": FRAMES},
         "popcorn": {"x": left, "y": top, "w": right - left, "h": bottom - top},
     }
 

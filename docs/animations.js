@@ -1,9 +1,11 @@
-// The projector reels turn and popcorn jumps out of the kettle. Drawn on a canvas over the image.
+// The projector reels turn, popcorn jumps out of the kettle and the bell shakes when it is rung.
+// Drawn on a canvas over the image.
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const lobby = document.querySelector(".lobby");
   const picture = lobby.querySelector("img");
+  const bell = document.getElementById("bell");
   const canvas = document.createElement("canvas");
   canvas.className = "motion";
   canvas.setAttribute("aria-hidden", "true");
@@ -21,6 +23,38 @@
   let visible = true;
   let last = 0;
   let untilNext = 0;
+  let rungAt = -Infinity;
+  bell.addEventListener("click", () => (rungAt = performance.now()));
+
+  // For half a second the bell shakes and sends out two little waves on each side
+  function drawBell(t, density) {
+    const age = Math.max(0, (t - rungAt) / 500);
+    if (age >= 1) return;
+    const [x, y, w, h] = [bell.offsetLeft, bell.offsetTop, bell.offsetWidth, bell.offsetHeight].map((v) => v * density);
+    const scale = picture.naturalWidth / canvas.width;
+    ctx.save();
+    ctx.translate(x + w / 2, y + h);
+
+    ctx.save();
+    ctx.rotate(0.09 * Math.sin(age * 45) * (1 - age));
+    ctx.beginPath();
+    ctx.ellipse(0, 0, w / 2, h * 1.02, 0, Math.PI, 0);
+    ctx.clip();
+    ctx.drawImage(picture, x * scale, y * scale, w * scale, h * scale, -w / 2, -h, w, h);
+    ctx.restore();
+
+    ctx.strokeStyle = `rgba(255, 214, 130, ${1 - age})`;
+    ctx.lineWidth = w * 0.05;
+    ctx.lineCap = "round";
+    for (const radius of [0.65, 0.9]) {
+      for (const direction of [0, Math.PI]) {
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.5, w * (radius + age * 0.35), direction - 0.6, direction + 0.6);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
 
   function frame(t) {
     requestAnimationFrame(frame);
@@ -38,6 +72,7 @@
       canvas.height = H;
     }
     ctx.clearRect(0, 0, W, H);
+    drawBell(t, density);
 
     const strip = strips[view];
     if (ready(strip)) {
@@ -51,6 +86,7 @@
     untilNext -= dt;
     while (untilNext <= 0) {
       kernels.push(newKernel());
+      if (Math.random() < 0.6) audio.pop();
       untilNext += 0.03 + Math.random() * 0.15;
     }
     kernels = kernels.filter((k) => move(k, dt));
@@ -67,7 +103,10 @@
   }
 
   // nothing is drawn once the image is scrolled off the screen (saves battery)
-  new IntersectionObserver(([entry]) => (visible = entry.isIntersecting)).observe(lobby);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    audio.setLevel(entry.intersectionRatio); // quieter as it scrolls away
+  }, { threshold: [0, 0.02, 0.2, 0.4, 0.6, 0.8, 1] }).observe(lobby);
 
   fetch("animations.json" + version)
     .then((r) => r.json())

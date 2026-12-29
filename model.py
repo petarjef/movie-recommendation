@@ -4,8 +4,10 @@ Usage:  python model.py [movies.json.gz]
 
 The idea: every feature of a movie (genres, keywords, directors, actors, plot) becomes
 a TF-IDF vector, so rare things (the same director) are worth more than common ones
-(the genre "Drama"). The similarity of two movies is the sum of the cosine similarities
-of the features, each with its own weight.
+(the genre "Drama"). "Themes" are learned from which keywords and plot words appear
+together, so a movie about the "mafia" is also close to one about a "gangster".
+The similarity of two movies is the weighted average of the cosine similarities of the
+features, from 0 to 1, and only movies above CUTOFF are recommended.
 """
 import gzip
 import json
@@ -15,13 +17,38 @@ from pathlib import Path
 
 import numpy as np
 from scipy import sparse
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.decomposition import TruncatedSVD
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.preprocessing import normalize
 
-WEIGHTS = {"genres": 1.0, "keywords": 1.0, "directors": 0.6, "actors": 0.3, "plot": 0.4}
-K = 100  # recommendations per movie; more than this would make data.json too big for a phone
+WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.3, "actors": 0.25, "year": 0.1}
+CUTOFF = 0.25  # how similar a movie has to be to get on the list
+AT_LEAST = 3  # the closest movies are shown even when none of them passes the cutoff
+KNOWN = 0.015  # small head start for movies that more people have voted for
 SCORED = 12  # how many of the first recommendations series_hit_rate looks at
-# TMDB tags that say nothing about the movie (a scene after the credits)
-NOISE = {"aftercreditsstinger", "duringcreditsstinger"}
+
+# TMDB tags that say nothing about the movie: scenes after the credits and the mood of whoever added the tag
+NOISE = {"aftercreditsstinger", "duringcreditsstinger", "matter of fact", "mean spirited"} | set(
+    """
+    absurd admiring adoring aggressive ambiguous amused angry antagonistic anxious apathetic
+    appreciative approving ardent arrogant assertive audacious authoritarian awestruck baffled
+    bewildered bitter bold brisk callous calm candid casual cautionary celebratory cheerful clinical
+    comforting commanding compassionate complex complicated conceited condescending confused
+    contemptuous critical curious cynical defiant demeaning depressing desperate detached didactic
+    direct disapproving disdainful disgusted disheartening distressing disturbed dramatic dreary
+    dubious earnest egotistical embarrassed empathetic enchant enraged enthusiastic euphoric excited
+    exhilarated exuberant factual familiar farcical ferocious foreboding frantic frightened
+    frustrated gentle grand grim harsh hateful hilarious hopeful hopeless horrified impassioned
+    impatient incredulous indifferent informative inquisitive inspirational intense intimate
+    introspective irreverent joyful joyous lighthearted loving macabre malicious meditative
+    melancholy melodramatic mischievous mocking mysterious nostalgic objective ominous optimistic
+    outrageous patronizing pessimistic philosophical playful powerful pretentious provocative
+    questioning reassuring reflective relaxed reverent ridiculous romantic sarcastic scathing
+    sceptical semi-autobiographical sentimental serene serious shocking sincere sinister
+    straightforward suspenseful sympathetic taunting tense thoughtful tragic urgent vibrant
+    vindictive virtuous whimsical wistful witty wonder zealous
+    """.split()
+)
 
 
 def load(path):
@@ -33,36 +60,78 @@ def load(path):
     return movies
 
 
+def _terms(movies, field):
+    return TfidfVectorizer(analyzer=lambda terms: terms).fit_transform([m.get(field) or [] for m in movies])
+
+
+def _keywords(movies):
+    """Like TF-IDF, but rare keywords count even more, and a movie with only one or two
+    keywords doesn't get full marks for sharing one."""
+    counts = CountVectorizer(analyzer=lambda terms: terms).fit_transform([m.get("keywords") or [] for m in movies])
+    movies_with = np.asarray((counts > 0).sum(axis=0)).ravel()
+    x = counts @ sparse.diags(np.log((1 + len(movies)) / (1 + movies_with)) ** 2)
+    length = np.sqrt(np.asarray(x.multiply(x).sum(axis=1)).ravel())
+    typical = np.median(length[length > 0]) if length.any() else 1
+    return sparse.diags(1 / np.sqrt(0.4 * length**2 + 0.6 * typical**2)) @ x
+
+
+def _plot(movies):
+    vectorizer = TfidfVectorizer(stop_words="english", max_features=30000, sublinear_tf=True)
+    return vectorizer.fit_transform([m.get("plot") or "" for m in movies])
+
+
+def _themes(movies, count=200):
+    text = [" ".join((m.get("keywords") or []) * 2) + " " + (m.get("plot") or "") for m in movies]
+    words = TfidfVectorizer(stop_words="english", min_df=2, sublinear_tf=True).fit_transform(text)
+    x = sparse.hstack([normalize(_keywords(movies)), words]).tocsr()
+    count = min(count, min(x.shape) - 1)
+    return normalize(TruncatedSVD(count, random_state=0).fit_transform(x)).astype(np.float32)
+
+
 def _block(movies, field):
-    if field == "plot":
-        vectorizer = TfidfVectorizer(stop_words="english", max_features=30000, sublinear_tf=True)
-        documents = [m.get(field) or "" for m in movies]
-    else:  # a list of ready-made terms, such as actor names
-        vectorizer = TfidfVectorizer(analyzer=lambda terms: terms)
-        documents = [m.get(field) or [] for m in movies]
     try:
-        return vectorizer.fit_transform(documents)
+        if field == "keywords":
+            return _keywords(movies)
+        return _plot(movies) if field == "plot" else _terms(movies, field)
     except ValueError:  # no movie has this field
         return None
 
 
-def recommend(movies, k=K, weights=None):
-    """For every movie, the indices of up to k most similar ones, best match first."""
+def recommend(movies, weights=None, cutoff=CUTOFF, at_least=AT_LEAST):
+    """For every movie, the indices of the movies similar to it, best match first."""
+    weights = weights or WEIGHTS
+    total = sum(weights.values())
     blocks = []
-    for field, weight in (weights or WEIGHTS).items():
+    for field in weights.keys() - {"themes", "year"}:
         block = _block(movies, field)
         if block is not None:
             # square root of the weight, so the dot product gives weight * cosine similarity
-            blocks.append(block * np.sqrt(weight))
+            blocks.append(block * np.sqrt(weights[field] / total))
     x = sparse.hstack(blocks).tocsr()
+    themes = _themes(movies) * np.sqrt(weights["themes"] / total) if "themes" in weights else None
+    year = np.array([m.get("year") or np.nan for m in movies], dtype=float)
+    votes = np.log10([1 + (m.get("votes") or 0) for m in movies])
+    known = KNOWN * (votes - votes.mean()) / (votes.std() or 1)
 
     result = []
     for start in range(0, len(movies), 1000):  # in chunks, so it fits in memory
-        similarity = (x[start : start + 1000] @ x.T).toarray()
+        rows = slice(start, start + 1000)
+        similarity = (x[rows] @ x.T).toarray()
+        if themes is not None:
+            similarity += themes[rows] @ themes.T
+        something_shared = similarity > 0.01
+        if "year" in weights:  # 1 for the same year, about a third for 15 years apart
+            years_apart = np.abs(year[rows, None] - year[None])
+            similarity += weights["year"] / total * np.nan_to_num(np.exp(-years_apart / 15))
+        similarity += known
+        similarity[~something_shared] = -1
         for j, row in enumerate(similarity):
             row[start + j] = -1  # a movie doesn't recommend itself
-            order = np.argsort(-row, kind="stable")[:k]
-            result.append([int(i) for i in order if row[i] > 0])
+            chosen = np.flatnonzero(row >= cutoff)
+            if len(chosen) < at_least:
+                chosen = np.argpartition(-row, min(at_least, len(row) - 1))[:at_least]
+            chosen = chosen[np.argsort(-row[chosen], kind="stable")]
+            result.append([int(i) for i in chosen if row[i] > -1])
     return result
 
 
@@ -113,10 +182,12 @@ def main(args):
     movies = load(source)
     recommendations = recommend(movies)
     export(movies, recommendations, folder / "docs" / "data.json", demo="sample" in source.name)
+    lengths = [len(r) for r in recommendations]
     print(f"Movies written to docs/data.json: {len(movies)}")
+    print(f"Recommendations per movie: {np.median(lengths):.0f} in the middle, {max(lengths)} at most")
 
     full = series_hit_rate(movies, recommendations)
-    genre_only = series_hit_rate(movies, recommend(movies, weights={"genres": 1.0}))
+    genre_only = series_hit_rate(movies, recommend(movies, weights={"genres": 1.0}, at_least=SCORED))
     if full is not None:
         print(f"Sequels found among the first {SCORED} recommendations:")
         print(f"  full model:  {full:.1%}")

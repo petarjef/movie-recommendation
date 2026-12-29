@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from model import export, recommend, series_hit_rate
+from model import AT_LEAST, export, load, recommend, series_hit_rate
 
 MOVIES = json.loads(Path(__file__).with_name("sample_movies.json").read_text(encoding="utf-8"))
 
@@ -15,8 +15,36 @@ def test_sequel_is_the_first_recommendation():
     assert recommendations[find("Dune", 2021)][0] == find("Dune: Part Two", 2024)
 
 
-def test_recommends_more_than_12():
-    assert len(recommend(MOVIES)[find("Dune", 2021)]) > 12
+def movie(title, keywords, genres=("Drama",), votes=1000):
+    return {"title": title, "year": 2000, "genres": list(genres), "keywords": list(keywords),
+            "directors": [], "actors": [], "plot": "", "votes": votes}
+
+
+SHARKS = [movie(f"Shark {i}", ["shark", "beach"], ["Horror"]) for i in range(8)]
+CHESS = [movie(f"Chess {i}", ["chess", "school"], ["Family"]) for i in range(5)]
+
+
+def test_list_is_as_long_as_there_are_similar_movies():
+    recommendations = recommend(SHARKS + CHESS)
+    assert sorted(recommendations[0]) == [1, 2, 3, 4, 5, 6, 7]
+    assert sorted(recommendations[8]) == [9, 10, 11, 12]
+
+
+def test_loosely_similar_movies_only_fill_up_a_short_list():
+    loose = [movie(f"Loose {i}", ["beach", f"a{i}", f"b{i}", f"c{i}", f"d{i}"], [f"G{i}"]) for i in range(9)]
+    assert len(recommend(loose, cutoff=0.9)[0]) == AT_LEAST
+
+
+def test_better_known_movie_goes_first_when_the_rest_is_equal():
+    movies = [movie("A", ["shark"]), movie("Unknown", ["shark"], votes=400), movie("Known", ["shark"], votes=20000)]
+    movies += CHESS
+    assert recommend(movies)[0] == [2, 1]
+
+
+def test_load_drops_mood_tags(tmp_path):
+    path = tmp_path / "movies.json"
+    path.write_text(json.dumps([movie("A", ["amused", "jazz", "hilarious", "aftercreditsstinger"])]), encoding="utf-8")
+    assert load(path)[0]["keywords"] == ["jazz"]
 
 
 def test_movie_does_not_recommend_itself():
