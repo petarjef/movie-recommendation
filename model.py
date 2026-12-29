@@ -11,6 +11,7 @@ features, from 0 to 1, and only movies above CUTOFF are recommended.
 """
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -150,6 +151,19 @@ def series_hit_rate(movies, recommendations, k=SCORED):
     return sum(shares) / len(shares) if shares else None
 
 
+def pick_trailer(trailers):
+    """Returns the YouTube key of the main trailer, or None if there isn't any."""
+
+    def order(t):
+        name = t["name"].lower()
+        # some teasers are saved as ordinary trailers, so the name counts too
+        teaser = t["type"] == "Teaser" or re.search(r"teaser|announce|sneak", name)
+        again = re.search(r"anniversary|re-?release|remaster|restor|blu-?ray", name) and "original" not in name
+        return bool(teaser), bool(again), not t["official"], t["published"] or "9999"
+
+    return min(trailers, key=order)["key"] if trailers else None
+
+
 def export(movies, recommendations, path, demo=False):
     out = []
     for i, m in enumerate(movies):
@@ -167,7 +181,7 @@ def export(movies, recommendations, path, demo=False):
                 "d": m.get("directors") or [],
                 "a": m.get("actors") or [],
                 "k": m.get("keywords") or [],
-                "v": m.get("trailer"),  # the key of the YouTube video
+                "v": pick_trailer(m.get("trailers") or []),  # the key of the YouTube video
                 "s": recommendations[i],
             }
         )

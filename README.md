@@ -1,6 +1,6 @@
 # Movie Recommendation
 
-Type in a movie you like and get a list of similar ones. It knows 9,882 movies.
+Type in a movie you like and get a list of similar ones. It knows 9,890 movies.
 
 Try it: https://petarjef.github.io/movie-recommendation/
 

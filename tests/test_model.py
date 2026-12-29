@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from model import AT_LEAST, export, load, recommend, series_hit_rate
+from model import AT_LEAST, export, load, pick_trailer, recommend, series_hit_rate
 
 MOVIES = json.loads(Path(__file__).with_name("sample_movies.json").read_text(encoding="utf-8"))
 
@@ -87,3 +87,32 @@ def test_export_writes_the_plots_in_the_same_order(tmp_path):
     export(MOVIES, recommend(MOVIES), tmp_path / "data.json")
     plots = json.loads((tmp_path / "plots.json").read_text(encoding="utf-8"))
     assert plots == [m["plot"] for m in MOVIES]
+
+
+def trailer(key, name="Official Trailer", type="Trailer", official=True, published="2014-07-30"):
+    return {"key": key, "name": name, "type": type, "official": official, "published": published}
+
+
+def test_main_trailer_comes_before_teasers():
+    teaser = trailer("teaser", name="Interstellar - Teaser Trailer", published="2013-12-14")
+    news = trailer("news", name="Date Announcement", published="2013-11-01")
+    assert pick_trailer([teaser, news, trailer("main")]) == "main"
+    assert pick_trailer([trailer("short", type="Teaser", published="2013-01-01"), trailer("main")]) == "main"
+    assert pick_trailer([teaser, trailer("main", official=False)]) == "main"
+    assert pick_trailer([teaser]) == "teaser"  # better than nothing
+
+
+def test_oldest_official_trailer_wins():
+    anniversary = trailer("anniversary", published="2024-01-01")
+    fan = trailer("fan", official=False, published="2010-01-01")
+    assert pick_trailer([anniversary, fan, trailer("first")]) == "first"
+    assert pick_trailer([]) is None
+
+
+def test_trailers_for_re_releases_come_after_the_original_one():
+    again = trailer("again", name="2010 Re-Release Trailer", published="2010-09-01")
+    original = trailer("original", official=False, published="2011-01-01")
+    assert pick_trailer([again, original]) == "original"
+    assert pick_trailer([again, trailer("short", type="Teaser")]) == "again"
+    remembered = trailer("remembered", name="Original Trailer - 20th Anniversary", published="2010-01-01")
+    assert pick_trailer([remembered, original]) == "remembered"

@@ -48,12 +48,19 @@ def fetch(path, key, params=None):
     raise RuntimeError(f"TMDB is not responding: {path}")
 
 
-def find_trailer(videos):
-    """Returns the YouTube key of the trailer, or None if there isn't one."""
-    trailers = [v for v in videos if v.get("type") == "Trailer" and v.get("site") == "YouTube" and v.get("key")]
-    # the newer official ones are often for anniversaries and re-releases
-    trailers.sort(key=lambda v: (not v.get("official"), v.get("published_at") or "9999"))
-    return trailers[0]["key"] if trailers else None
+def list_trailers(videos):
+    """Keeps all trailers and teasers from YouTube. model.py picks the one for the site."""
+    return [
+        {
+            "key": v["key"],
+            "name": v.get("name") or "",
+            "type": v["type"],
+            "official": bool(v.get("official")),
+            "published": v.get("published_at") or "",
+        }
+        for v in videos
+        if v.get("type") in ("Trailer", "Teaser") and v.get("site") == "YouTube" and v.get("key")
+    ]
 
 
 def extract_movie(d):
@@ -74,7 +81,7 @@ def extract_movie(d):
         "directors": [c["name"] for c in credits.get("crew", []) if c.get("job") == "Director"],
         "actors": [c["name"] for c in credits.get("cast", [])[:5]],
         "series": (d.get("belongs_to_collection") or {}).get("name"),
-        "trailer": find_trailer((d.get("videos") or {}).get("results", [])),
+        "trailers": list_trailers((d.get("videos") or {}).get("results", [])),
     }
 
 
@@ -97,17 +104,18 @@ def download_movie(movie_id, key):
             return None
         movie = extract_movie(d)
         language = d.get("original_language") or "en"
-        if not movie["trailer"] and language != "en":  # the first answer has only the English ones
+        if language != "en" and not any(t["type"] == "Trailer" for t in movie["trailers"]):
+            # the first answer has only the English ones
             videos = fetch(f"/movie/{movie_id}/videos", key, {"language": language})
-            movie["trailer"] = find_trailer((videos or {}).get("results", []))
+            movie["trailers"] += list_trailers((videos or {}).get("results", []))
         return movie
     except (RuntimeError, HTTPError, json.JSONDecodeError):
         return None
 
 
 def to_download(ids, done):
-    """The movies that aren't saved yet, or were saved before trailers were added."""
-    return [i for i in ids if "trailer" not in done.get(i, {})]
+    """The movies that aren't saved yet, or were saved before the list of trailers was added."""
+    return [i for i in ids if "trailers" not in done.get(i, {})]
 
 
 def list_ids(key):
