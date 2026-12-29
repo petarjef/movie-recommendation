@@ -91,10 +91,16 @@ function changeSlide(update) {
     heading.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  document.startViewTransition(() => {
+  const transition = document.startViewTransition(() => {
     update();
     heading.scrollIntoView({ behavior: "instant", block: "start" });
   });
+  transition.ready
+    .then(() => {
+      const frame = document.getAnimations().find((a) => a.animationName === "frame-in");
+      audio.clack(0.66 * frame.effect.getTiming().duration / 1000); // the frame lands at 66%, see style.css
+    })
+    .catch(() => {}); // the browser skips the movement when the page is hidden
 }
 
 function show(i) {

@@ -48,6 +48,21 @@ function popSound(rate) {
   }));
 }
 
+// The film gate closing on a new frame: a metal click, a second one right after it, and a low thud
+function clackSound(rate) {
+  const length = Math.round(rate * 0.2);
+  const clicks = new Float32Array(length * 2);
+  for (const [at, volume, fade] of [[0, 1, 0.004], [0.028, 0.45, 0.006]]) {
+    const start = length + Math.round(at * rate);
+    for (let i = 0; i < rate * 0.05; i++) clicks[start + i] += noise() * volume * Math.exp(-i / rate / fade);
+  }
+  const metal = fullVolume(bandpass(clicks, rate, 1500, 0.9).slice(length));
+  return fullVolume(metal.map((s, i) => {
+    const t = i / rate;
+    return s + 0.8 * Math.sin(2 * Math.PI * 130 * t) * Math.exp(-t / 0.022);
+  }));
+}
+
 // Two seconds of film running through a projector, made to be looped: the claw clicks twice per frame over a quiet motor
 function projectorSound(rate) {
   const frame = rate / FRAMES_PER_SECOND;
@@ -64,4 +79,4 @@ function projectorSound(rate) {
   return fullVolume(claw.map((s, i) => s + air[i] * 0.1 + 0.05 * Math.sin((2 * Math.PI * 96 * i) / rate)));
 }
 
-if (typeof module !== "undefined") module.exports = { bellSound, popSound, projectorSound };
+if (typeof module !== "undefined") module.exports = { bellSound, clackSound, popSound, projectorSound };

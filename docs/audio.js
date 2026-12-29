@@ -4,17 +4,17 @@ const audio = (() => {
   const button = document.getElementById("sound");
   const bell = document.getElementById("bell");
   let on = localStorage.getItem("sound") !== "off";
-  let context, lobby, ding, pops;
+  let context, lobby, ding, clack, pops;
   let level = 0; // how much of the moving lobby is on the screen, set by animations.js
 
-  function play(samples, { volume, side = 0, speed = 1, loop = false, to = context.destination }) {
+  function play(samples, { volume, side = 0, speed = 1, loop = false, delay = 0, to = context.destination }) {
     const source = context.createBufferSource();
     source.buffer = context.createBuffer(1, samples.length, context.sampleRate);
     source.buffer.copyToChannel(samples, 0);
     source.playbackRate.value = speed;
     source.loop = loop;
     source.connect(new GainNode(context, { gain: volume })).connect(new StereoPannerNode(context, { pan: side })).connect(to);
-    source.start();
+    source.start(context.currentTime + delay);
   }
 
   function start() {
@@ -22,6 +22,7 @@ const audio = (() => {
     lobby = new GainNode(context, { gain: level });
     lobby.connect(context.destination);
     ding = bellSound(context.sampleRate);
+    clack = clackSound(context.sampleRate);
     pops = Array.from({ length: 8 }, () => popSound(context.sampleRate));
     play(projectorSound(context.sampleRate), { volume: 0.09, side: 0.4, loop: true, to: lobby });
   }
@@ -57,6 +58,9 @@ const audio = (() => {
       if (!on || !context || level === 0) return;
       const samples = pops[Math.floor(Math.random() * pops.length)];
       play(samples, { volume: 0.027 + Math.random() * 0.09, side: -0.4, speed: 0.8 + Math.random() * 0.5, to: lobby });
+    },
+    clack(delay) {
+      if (on && context) play(clack, { volume: 0.16, delay });
     },
     setLevel(share) {
       level = share;

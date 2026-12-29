@@ -136,13 +136,14 @@ h2 { text-align: center; color: var(--gold); font-size: 22px; padding: 28px 0 18
 #tickets.still li { animation: none; }
 main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the tickets fill a whole frame */
 ::view-transition {
+  --time: 0.95s;
   --pitch: 25vh; /* four holes per frame, like on real film */
   --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 25' preserveAspectRatio='none'%3E%3Crect y='7' width='28' height='11' rx='2.5' fill='%23f6e2b8'/%3E%3C/svg%3E");
   background: var(--hole) 1.1vw 0 / 2.8vw var(--pitch) repeat-y, var(--hole) calc(100% - 1.1vw) 0 / 2.8vw var(--pitch) repeat-y, #0d0705;
-  animation: film-edge 1s both;
+  animation: film-edge var(--time) both;
 }
 ::view-transition-group(root) { animation: none; }
-::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: frame-out 1s both; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: frame-out var(--time) both; }
 ::view-transition-new(root) { animation-name: frame-in; }
 @keyframes frame-out {
   0% { transform: none; animation-timing-function: ease-out; }

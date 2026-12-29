@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { bellSound, popSound, projectorSound } = require("../docs/sounds.js");
+const { bellSound, clackSound, popSound, projectorSound } = require("../docs/sounds.js");
 
 const RATE = 44100;
 const peak = (samples, from = 0, to = samples.length) => {
@@ -19,7 +19,7 @@ const strength = (samples, hz) => {
 };
 
 test("every sound uses the full volume without distorting", () => {
-  for (const sound of [bellSound(RATE), popSound(RATE), projectorSound(RATE)]) {
+  for (const sound of [bellSound(RATE), clackSound(RATE), popSound(RATE), projectorSound(RATE)]) {
     assert.ok(Math.abs(peak(sound) - 1) < 1e-6);
   }
 });
@@ -36,6 +36,14 @@ test("pop is short and starts at once", () => {
   assert.ok(pop.length < RATE * 0.12);
   assert.ok(peak(pop, 0, RATE * 0.01) > 0.5);
   assert.ok(peak(pop, pop.length - 50) < 0.01);
+});
+
+test("clack is a sharp hit with a low thud, not a ringing tone", () => {
+  const clack = clackSound(RATE);
+  assert.ok(clack.length <= RATE * 0.2);
+  assert.ok(peak(clack, 0, RATE * 0.01) > 0.5);
+  assert.ok(peak(clack, RATE * 0.12) < 0.05);
+  assert.ok(strength(clack, 130) > 3 * strength(clack, 400));
 });
 
 test("no two pops are the same", () => {
