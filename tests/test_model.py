@@ -116,3 +116,15 @@ def test_trailers_for_re_releases_come_after_the_original_one():
     assert pick_trailer([again, trailer("short", type="Teaser")]) == "again"
     remembered = trailer("remembered", name="Original Trailer - 20th Anniversary", published="2010-01-01")
     assert pick_trailer([remembered, original]) == "remembered"
+
+
+def test_videos_that_say_trailer_come_before_those_that_do_not():
+    die_hard = [
+        trailer("anniversary", name="30th Anniversary Trailer", published="2018-07-15"),
+        trailer("christmas", name="The Greatest Christmas Story", published="2018-12-18"),
+        trailer("original", name="Original Trailer", official=False, published="2024-04-26"),
+    ]
+    assert pick_trailer(die_hard) == "original"
+    french = trailer("french", name="Bande-annonce officielle")
+    assert pick_trailer([french, trailer("fan", name="English Trailer", official=False)]) == "french"
+    assert pick_trailer([trailer("only", name="First Look")]) == "only"

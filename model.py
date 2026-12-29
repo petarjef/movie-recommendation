@@ -158,8 +158,10 @@ def pick_trailer(trailers):
         name = t["name"].lower()
         # some teasers are saved as ordinary trailers, so the name counts too
         teaser = t["type"] == "Teaser" or re.search(r"teaser|announce|sneak", name)
-        again = re.search(r"anniversary|re-?release|remaster|restor|blu-?ray", name) and "original" not in name
-        return bool(teaser), bool(again), not t["official"], t["published"] or "9999"
+        again = re.search(r"anniversary|re-?release|re-?issue|remaster|restor|blu-?ray|dvd", name) and "original" not in name
+        # the rest are first looks, TV spots and so on
+        called_trailer = re.search(r"trailer|tráiler|bande.annonce|трейлер|予告|예고|预告|預告", name)
+        return bool(teaser), bool(again), not called_trailer, not t["official"], t["published"] or "9999"
 
     return min(trailers, key=order)["key"] if trailers else None
 
