@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Recommendation</title>
+  <meta name="description" content="Type in a movie you like and get a list of similar ones.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="lobby">
+    <div class="scene">
+      <div class="film">
+        <picture>
+          <source media="(max-aspect-ratio: 9/10)" srcset="cinema-tall.jpg">
+          <img src="cinema-wide.jpg" alt="Art deco cinema box office with a popcorn machine, a drinks fountain and a film projector">
+        </picture>
+      </div>
+      <h1 class="visually-hidden">Movie Recommendation</h1>
+      <form class="board" role="search">
+        <input id="query" type="search" placeholder="Type a movie, e.g. Dune" aria-label="Movie title"
+               autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions">
+        <ul id="suggestions" role="listbox" hidden></ul>
+        <p id="notice" role="status" hidden></p>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <h2 id="heading" hidden></h2>
+    <ol id="tickets"></ol>
+  </main>
+
+  <footer id="tmdb" hidden>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+
+  <script src="search.js"></script>
+  <script src="reasons.js"></script>
+  <script src="app.js"></script>
+  <script src="grain.js"></script>
+  <script src="popcorn.js"></script>
+  <script src="animations.js"></script>
+</body>
+</html>
