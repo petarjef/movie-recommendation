@@ -125,7 +125,7 @@ def popcorn_sprites(target, count=6, size=64):
 
 def pile_color(place):
     """Average color of the popcorn in the lower middle of the machine in the finished image."""
-    image = Image.open(s.DOCS / "cinema-wide.jpg").convert("RGB")
+    image = Image.open(s.DOCS / "lobby-wide.jpg").convert("RGB")
     W, H = image.size
     region = ((place["x"] + 0.35 * place["w"]) * W, (place["y"] + 0.68 * place["h"]) * H,
              (place["x"] + 0.65 * place["w"]) * W, (place["y"] + 0.9 * place["h"]) * H)

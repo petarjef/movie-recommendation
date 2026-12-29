@@ -11,7 +11,8 @@
   const ctx = canvas.getContext("2d");
 
   const tall = matchMedia("(max-aspect-ratio: 9/10)"); // the same breakpoint as in <picture>
-  const load = (src) => Object.assign(new Image(), { src });
+  const version = new URL(document.currentScript.src).search; // ?v=... from index.html
+  const load = (src) => Object.assign(new Image(), { src: src + version });
   const ready = (image) => image.complete && image.naturalWidth > 0;
   const sprites = load("popcorn.png");
   const strips = {};
@@ -68,7 +69,7 @@
   // nothing is drawn once the image is scrolled off the screen (saves battery)
   new IntersectionObserver(([entry]) => (visible = entry.isIntersecting)).observe(lobby);
 
-  fetch("animations.json")
+  fetch("animations.json" + version)
     .then((r) => r.json())
     .then((d) => {
       places = d;

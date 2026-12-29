@@ -4,7 +4,7 @@ Type in a movie you like and get a list of 100 similar ones. It knows 9,823 movi
 
 Try it: https://petarjef.github.io/movie-recommendation/
 
-![Art deco cinema box office with a popcorn machine and a film projector](docs/cinema-wide.jpg)
+![Art deco cinema box office with a popcorn machine and a film projector](docs/lobby-wide.jpg)
 
 ## How it works
 

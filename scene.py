@@ -1,4 +1,4 @@
-"""An art deco cinema box office. Renders docs/cinema-wide.jpg and docs/cinema-tall.jpg.
+"""An art deco cinema box office. Renders docs/lobby-wide.jpg and docs/lobby-tall.jpg.
 
 Usage:  python scene.py [resolution_percent]   (needs: pip install bpy pillow)
 Prints where the lit board is in the image, so the search bar in the CSS lands exactly on it.
@@ -694,7 +694,7 @@ def set_up(name, res, visible_width, center_z):
     r.resolution_percentage = PERCENT
     r.image_settings.file_format = "JPEG"
     r.image_settings.quality = 93
-    path = DOCS / f"cinema-{name}.jpg"
+    path = DOCS / f"lobby-{name}.jpg"
     r.filepath = str(path)
     c = scene.cycles
     c.samples, c.adaptive_threshold = 56, 0.025

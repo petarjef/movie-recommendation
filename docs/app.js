@@ -124,7 +124,7 @@ form.addEventListener("submit", (e) => {
   showNotice("That movie isn't on the list. Check the spelling or try another one.");
 });
 
-fetch("data.json")
+fetch("data.json", { cache: "no-cache" }) // always asks for the newest list
   .then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
