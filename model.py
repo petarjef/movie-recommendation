@@ -22,6 +22,9 @@ from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.preprocessing import normalize
 
+FOLDER = Path(__file__).resolve().parent
+DEAD_TRAILERS = FOLDER / "dead_trailers.json"  # made by check_trailers.py
+
 WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.12, "actors": 0.25, "year": 0.1}
 CUTOFF = 0.255  # how similar a movie has to be to get on the list
 AT_LEAST = 3  # the closest movies are shown even when none of them passes the cutoff
@@ -151,8 +154,9 @@ def series_hit_rate(movies, recommendations, k=SCORED):
     return sum(shares) / len(shares) if shares else None
 
 
-def pick_trailer(trailers):
-    """Returns the YouTube key of the main trailer, or None if there isn't any."""
+def pick_trailer(trailers, dead=()):
+    """Returns the YouTube key of the main trailer that isn't dead, or None if there isn't any."""
+    trailers = [t for t in trailers if t["key"] not in dead]
 
     def order(t):
         name = t["name"].lower()
@@ -166,7 +170,7 @@ def pick_trailer(trailers):
     return min(trailers, key=order)["key"] if trailers else None
 
 
-def export(movies, recommendations, path, demo=False):
+def export(movies, recommendations, path, demo=False, dead=()):
     out = []
     for i, m in enumerate(movies):
         original = m.get("original")
@@ -183,7 +187,7 @@ def export(movies, recommendations, path, demo=False):
                 "d": m.get("directors") or [],
                 "a": m.get("actors") or [],
                 "k": m.get("keywords") or [],
-                "v": pick_trailer(m.get("trailers") or []),  # the key of the YouTube video
+                "v": pick_trailer(m.get("trailers") or [], dead),  # the key of the YouTube video
                 "s": recommendations[i],
             }
         )
@@ -197,13 +201,13 @@ def export(movies, recommendations, path, demo=False):
 
 
 def main(args):
-    folder = Path(__file__).resolve().parent
-    source = Path(args[0]) if args else folder / "movies.json.gz"
+    source = Path(args[0]) if args else FOLDER / "movies.json.gz"
     if not source.exists():
         raise SystemExit(f"{source.name} is missing. Run this first: python download.py")
     movies = load(source)
     recommendations = recommend(movies)
-    export(movies, recommendations, folder / "docs" / "data.json", demo="sample" in source.name)
+    dead = set(json.loads(DEAD_TRAILERS.read_text(encoding="utf-8"))) if DEAD_TRAILERS.exists() else set()
+    export(movies, recommendations, FOLDER / "docs" / "data.json", demo="sample" in source.name, dead=dead)
     lengths = [len(r) for r in recommendations]
     print(f"Movies written to docs/data.json: {len(movies)}")
     print(f"Recommendations per movie: {np.median(lengths):.0f} in the middle, {max(lengths)} at most")

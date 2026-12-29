@@ -128,3 +128,12 @@ def test_videos_that_say_trailer_come_before_those_that_do_not():
     french = trailer("french", name="Bande-annonce officielle")
     assert pick_trailer([french, trailer("fan", name="English Trailer", official=False)]) == "french"
     assert pick_trailer([trailer("only", name="First Look")]) == "only"
+
+
+def test_dead_trailers_are_skipped(tmp_path):
+    both = [trailer("private"), trailer("works", published="2015-01-01")]
+    assert pick_trailer(both, dead={"private"}) == "works"
+    assert pick_trailer(both, dead={"private", "works"}) is None
+    movies = [{**MOVIES[0], "trailers": both}, *MOVIES[1:]]
+    export(movies, recommend(movies), tmp_path / "data.json", dead={"private"})
+    assert json.loads((tmp_path / "data.json").read_text(encoding="utf-8"))["movies"][0]["v"] == "works"
