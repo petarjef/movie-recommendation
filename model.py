@@ -21,8 +21,8 @@ from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.preprocessing import normalize
 
-WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.3, "actors": 0.25, "year": 0.1}
-CUTOFF = 0.25  # how similar a movie has to be to get on the list
+WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.12, "actors": 0.25, "year": 0.1}
+CUTOFF = 0.255  # how similar a movie has to be to get on the list
 AT_LEAST = 3  # the closest movies are shown even when none of them passes the cutoff
 KNOWN = 0.015  # small head start for movies that more people have voted for
 SCORED = 12  # how many of the first recommendations series_hit_rate looks at

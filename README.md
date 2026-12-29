@@ -14,11 +14,11 @@ The app turns each of these into numbers with TF-IDF, which gives rare things mo
 
 It also learns which keywords and plot words tend to appear together. That way a movie about the mafia is close to one about a gangster, even if they don't share a single keyword.
 
-Then it compares every movie with every other one and gives each pair a similarity from 0 to 1. Keywords count the most, then themes, genre and plot, then director and actors. The year and how well known a movie is add a little at the end.
+Then it compares every movie with every other one and gives each pair a similarity from 0 to 1. Keywords count the most, then themes, genre and plot, then actors and director. The year and how well known a movie is add a little at the end.
 
-Only movies above a set similarity get on the list, so its length depends on the movie. Usually it is about 14, but it can be 3 or more than 100.
+Only movies above a set similarity get on the list, so its length depends on the movie. Usually it is about 18, but it can be 3 or more than 100.
 
-To check it, I looked at movies that belong to a series. On average 92% of the other parts of a series show up in the first 12 recommendations. With genre alone it is 22%.
+To check it, I looked at movies that belong to a series. On average 91% of the other parts of a series show up in the first 12 recommendations. With genre alone it is 22%.
 
 ## The website
 
