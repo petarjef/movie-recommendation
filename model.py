@@ -1,4 +1,4 @@
-"""Works out the similar movies for every movie in advance and writes docs/data.json.
+"""Works out the similar movies for every movie in advance and writes docs/data.json and docs/plots.json.
 
 Usage:  python model.py [movies.json.gz]
 
@@ -169,9 +169,13 @@ def export(movies, recommendations, path, demo=False):
                 "s": recommendations[i],
             }
         )
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"demo": demo, "movies": out}, f, ensure_ascii=False, separators=(",", ":"))
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # the plots are in their own file, which the site loads only once there are tickets to click
+    plots = [m.get("plot") or "" for m in movies]
+    for file, content in ((path, {"demo": demo, "movies": out}), (path.with_name("plots.json"), plots)):
+        with open(file, "w", encoding="utf-8") as f:
+            json.dump(content, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def main(args):

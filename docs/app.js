@@ -4,10 +4,12 @@ const suggestions = document.getElementById("suggestions");
 const tickets = document.getElementById("tickets");
 const heading = document.getElementById("heading");
 const notice = document.getElementById("notice");
+const about = document.getElementById("about");
 
 let movies = [];
 let found = [];
 let active = -1;
+let plots; // a promise with the plots of all movies, in the same order as movies
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -49,31 +51,80 @@ function noPoster() {
   return el("div", "poster no-poster", "🍿");
 }
 
-function poster(m) {
+function poster(m, size = "w342") {
   if (!m.p) return noPoster();
   const img = el("img", "poster");
-  img.src = "https://image.tmdb.org/t/p/w342" + m.p;
+  img.src = `https://image.tmdb.org/t/p/${size}${m.p}`;
   img.alt = "";
   img.loading = "lazy";
   img.addEventListener("error", () => img.replaceWith(noPoster()));
   return img;
 }
 
+function facts(m, genres) {
+  return [m.y, m.r ? "★ " + m.r.toFixed(1) : null, m.g.slice(0, genres).join(", ")].filter(Boolean).join(" · ");
+}
+
+function loadPlots() {
+  plots ??= fetch("plots.json", { cache: "no-cache" })
+    .then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    })
+    .catch(() => (plots = undefined)); // so the next click tries again
+  return plots;
+}
+
+// The window with more about one movie, and a button that finds movies similar to it
+function openAbout(i) {
+  const m = movies[i];
+  const title = el("h3", "title", m.t);
+  title.id = "about-title";
+  const plot = el("p", "plot", "Loading…");
+  loadPlots().then((all) => (plot.textContent = all ? all[i] || "This movie has no description." : "The description couldn't load."));
+
+  const people = el("dl");
+  for (const [label, names] of [["Directed by", m.d], ["Starring", m.a], ["Themes", m.k.slice(0, 8)]]) {
+    if (names.length) people.append(el("dt", "", label), el("dd", "", names.join(", ")));
+  }
+
+  const similar = el("button", "similar", "Find similar movies");
+  similar.type = "button";
+  similar.hidden = !m.s.length;
+  similar.addEventListener("click", () => {
+    about.close();
+    show(i);
+  });
+  const close = el("button", "close", "✕");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close");
+  close.addEventListener("click", () => about.close());
+
+  const text = el("div", "text");
+  text.append(title, ...(m.o ? [el("p", "original", m.o)] : []), el("p", "facts", facts(m, 4)), plot, people, similar);
+  about.replaceChildren(poster(m, "w500"), text, close);
+  about.showModal();
+  about.scrollTop = 0;
+  similar.focus({ preventScroll: true });
+}
+
+// a click next to the window closes it (Escape works by itself)
+about.addEventListener("click", (e) => e.target === about && about.close());
+
 function ticket(i, reason, number) {
   const m = movies[i];
   const button = el("button", "ticket");
   button.type = "button";
-  button.title = "Find movies similar to this one";
+  button.title = "More about this movie";
 
-  const facts = [m.y, m.r ? "★ " + m.r.toFixed(1) : null, m.g.slice(0, 2).join(", ")];
   const details = el("span", "details");
   details.append(
     el("span", "title", m.t),
-    el("span", "facts", facts.filter(Boolean).join(" · ")),
+    el("span", "facts", facts(m, 2)),
     el("span", "reason", reason)
   );
   button.append(poster(m), details, el("span", "stub", "TICKET " + String(number).padStart(2, "0")));
-  button.addEventListener("click", () => show(i));
+  button.addEventListener("click", () => openAbout(i));
 
   const li = el("li");
   li.style.animationDelay = Math.min(number, 12) * 0.05 + "s"; // so the last tickets aren't late
@@ -114,6 +165,7 @@ function show(i) {
     heading.hidden = !m.s.length;
     tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
   });
+  loadPlots(); // so they are ready when a ticket is clicked
 }
 
 query.addEventListener("input", () => {

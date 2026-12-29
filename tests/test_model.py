@@ -80,3 +80,9 @@ def test_export(tmp_path):
     assert dune["d"] == ["Denis Villeneuve"]
     assert dune["g"] == ["Science Fiction", "Adventure"]
     assert all(isinstance(i, int) for i in dune["s"])
+
+
+def test_export_writes_the_plots_in_the_same_order(tmp_path):
+    export(MOVIES, recommend(MOVIES), tmp_path / "data.json")
+    plots = json.loads((tmp_path / "plots.json").read_text(encoding="utf-8"))
+    assert plots == [m["plot"] for m in MOVIES]

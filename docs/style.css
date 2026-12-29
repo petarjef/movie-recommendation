@@ -197,6 +197,37 @@ main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the ticke
   writing-mode: vertical-rl; font-size: 12px; letter-spacing: 2px; color: var(--red); font-weight: bold;
 }
 
+/* The window with more about one movie */
+html:has(#about[open]) { overflow: hidden; scrollbar-gutter: stable; }
+#about {
+  margin: auto; width: min(880px, 100vw - 28px); max-height: calc(100vh - 28px); max-height: calc(100svh - 28px);
+  overflow-y: auto; border: 0; border-radius: 14px; background: var(--cream); color: var(--ink);
+  box-shadow: 0 0 0 4px var(--gold), 0 24px 80px #000;
+}
+#about[open] { display: grid; grid-template-columns: 38% 1fr; animation: open 0.22s ease-out; }
+#about::backdrop { background: rgba(5, 3, 3, 0.8); animation: dim 0.22s; }
+@keyframes open { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+@keyframes dim { from { opacity: 0; } }
+#about .poster { width: 100%; height: 100%; aspect-ratio: 2 / 3; border-radius: 0; font-size: 90px; }
+#about .text { padding: 30px 30px 26px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+#about .title { font: bold 28px/1.15 Georgia, "Times New Roman", serif; padding-right: 36px; }
+#about .original { font-style: italic; color: #6b4a3a; }
+#about .facts { font-size: 15px; }
+#about .plot { line-height: 1.5; border-top: 2px dashed rgba(42, 20, 16, 0.4); padding-top: 14px; margin-top: 4px; }
+#about dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+#about dt { color: var(--red); font-weight: bold; }
+#about .similar {
+  position: sticky; bottom: 16px; /* always in view, even when the text is long */
+  margin-top: auto; align-self: start; padding: 13px 22px; cursor: pointer;
+  background: var(--red); color: #fff; border: 0; border-radius: 8px; font: bold 16px "Trebuchet MS", system-ui, sans-serif;
+}
+#about .similar:hover, #about .similar:focus-visible { background: #ad1c33; outline: 3px solid var(--gold); }
+#about .close {
+  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; cursor: pointer;
+  background: rgba(241, 227, 189, 0.9); color: var(--ink); border: 0; border-radius: 50%; font-size: 18px;
+}
+#about .close:hover, #about .close:focus-visible { background: var(--red); color: #fff; outline: 0; }
+
 /* lies at the bottom of the image, or at the bottom of the page once there are tickets */
 footer {
   position: absolute; inset: auto 0 0; z-index: 2; padding: 34px 14px 12px;
@@ -219,6 +250,11 @@ footer {
 @media (max-width: 700px) {
   .ticket { grid-template-columns: 88px 1fr var(--stub); --stub: 34px; }
   .poster { width: 88px; }
+  #about[open] { grid-template-columns: 1fr; }
+  #about .poster { aspect-ratio: auto; height: 28vh; object-position: 50% 22%; }
+  #about .text { padding: 20px 18px; }
+  #about .title { font-size: 23px; padding-right: 0; }
+  #about .similar { align-self: stretch; }
 }
 
 /* 35 mm grain (made by grain.js): 12 moves in half a second = 24 frames a second */
@@ -246,4 +282,5 @@ footer {
   .grain, .film { animation: none; }
   #tickets li { animation: none; }
   .ticket { transition: none; }
+  #about[open], #about::backdrop { animation: none; }
 }
