@@ -1,4 +1,4 @@
-"""An art deco cinema box office. Renders docs/lobby-wide.jpg and docs/lobby-tall.jpg.
+"""An art deco cinema box office. Renders docs/lobby-wide.jpg, docs/lobby-tall.jpg and docs/preview.jpg.
 
 Usage:  python scene.py [resolution_percent]   (needs: pip install bpy pillow)
 Prints where the lit board is in the image, so the search bar in the CSS lands exactly on it.
@@ -289,10 +289,13 @@ def add_light(loc, power, color, size, rot=(0, 0, 0), kind="AREA"):
 
 def floor(p):
     a = 0.8
+    tiles = bpy.data.collections.new("floor")
+    tiles.objects.link(block(-10, 10, -9.4, 2.6, -0.07, -0.006, mat("grout", (0.004, 0.004, 0.004), 1.0), 0))
     for i in range(-12, 13):
         for j in range(-12, 3):
-            block(i * a - a / 2 + 0.004, i * a + a / 2 - 0.004, j * a - a / 2 + 0.004 + 0.6, j * a + a / 2 - 0.004 + 0.6,
-                 -0.06, 0.0, p["floor_black" if (i + j) % 2 else "floor_white"], 0.004)
+            tiles.objects.link(block(
+                i * a - a / 2 + 0.004, i * a + a / 2 - 0.004, j * a - a / 2 + 0.004 + 0.6, j * a + a / 2 - 0.004 + 0.6,
+                -0.06, 0.0, p["floor_black" if (i + j) % 2 else "floor_white"], 0.004))
 
 
 def wall(p):
@@ -634,7 +637,11 @@ def color_bleed(tall):
         red.visible_glossy = False  # or the floor shows a sharp red rectangle
         add_light((s * (2.75 if tall else 2.7), 1.7, 3.5), 14, (1.0, 0.04, 0.03), 0.3, kind="POINT")  # frame of the board on the wall
     add_light((0, 1.75, 4.6), 38, (1.0, 0.17, 0.04), 3.2, (math.pi / 2, 0, 0))  # neon on the wall
-    add_light((0, 2.0, 2.0), 34, (0.0, 0.75, 0.52), 5.0, (-math.pi / 2, 0, 0))  # green from the wall on the edges of things
+    green = add_light((0, 2.0, 2.0), 34, (0.0, 0.75, 0.52), 5.0, (-math.pi / 2, 0, 0))  # green from the wall on the edges of things
+    tiles = bpy.data.collections["floor"]  # but not on the floor, there it shows as green lines between the tiles
+    green.light_linking.receiver_collection = tiles
+    for tile in tiles.collection_objects:
+        tile.light_linking.link_state = "EXCLUDE"
     add_light((0, 0.2, 1.75), 7, (1.0, 0.03, 0.03), 0.15, kind="POINT")  # red curtain of the ticket window on the counter
     for i, color in enumerate(((1.0, 0.02, 0.03), (1.0, 0.3, 0.0), (0.02, 1.0, 0.15))):  # syrups on the marble
         add_light((ax - 0.36 + i * 0.36, 0.02, COUNTER_TOP + 0.62), 3.5, color, 0.05, kind="POINT")
@@ -720,9 +727,14 @@ def make(name, res, visible_width, center_z):
     print("BOARD", name, json.dumps(place), flush=True)
     bpy.ops.render.render(write_still=True)
     finish(path)
+    if name == "wide":  # a 16:9 piece for the README
+        image = Image.open(path)
+        w, h = image.size
+        top = round((h - w * 9 / 16) * 0.52)
+        image.crop((0, top, w, top + round(w * 9 / 16))).save(DOCS / "preview.jpg", quality=88)
 
 
-VIEWS = {"wide": ((1920, 1080), 12.8, 2.1), "tall": ((1000, 1800), 7.0, 2.7)}
+VIEWS = {"wide": ((1920, 1700), 12.8, 2.5), "tall": ((1000, 1800), 7.0, 2.7)}
 
 if __name__ == "__main__":
     DOCS.mkdir(exist_ok=True)

@@ -22,8 +22,9 @@ body {
    the lit board with bulbs (scene.py prints where it is) */
 .lobby { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
 .scene {
-  --ratio: calc(16 / 9);
-  position: absolute; left: 50%; top: 35%; transform: translate(-50%, -35%);
+  --ratio: calc(96 / 85);
+  --anchor: 55%; /* which part of the height stays when the extra is cut off */
+  position: absolute; left: 50%; top: var(--anchor); transform: translate(-50%, calc(var(--anchor) * -1));
   width: max(100%, 100vh * var(--ratio)); width: max(100%, 100svh * var(--ratio));
   aspect-ratio: var(--ratio); container-type: inline-size;
 }
@@ -69,7 +70,7 @@ body:has(#tickets li) .lobby::after {
 
 .board {
   position: absolute;
-  left: 32.68%; top: 26.08%; width: 34.64%; height: 10.13%;
+  left: 32.68%; top: 38.33%; width: 34.64%; height: 6.43%;
   display: flex; align-items: center; justify-content: center;
 }
 
@@ -153,9 +154,13 @@ footer {
 }
 
 @media (max-aspect-ratio: 9/10) { /* taller image, for phones (the same breakpoint as in <picture>) */
-  .scene { --ratio: calc(5 / 9); top: 52%; transform: translate(-50%, -52%); }
+  .scene { --ratio: calc(5 / 9); --anchor: 52%; }
   .board { left: 16.62%; top: 40.5%; width: 66.76%; height: 6.65%; }
   #query { font-size: clamp(16px, 4.5cqw, 40px); }
+}
+
+@media (min-aspect-ratio: 11/5) { /* very wide screens: keep the whole CINEMA sign */
+  .scene { --anchor: 46%; }
 }
 
 @media (max-width: 700px) {
