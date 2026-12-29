@@ -23,18 +23,6 @@ function fullVolume(samples) {
   return samples.map((s) => s / peak);
 }
 
-// A small brass desk bell: a few pure tones, the high ones die out first
-function bellSound(rate) {
-  const tones = [[2350, 1, 0.5], [2358, 0.5, 0.45], [6370, 0.35, 0.2], [11980, 0.12, 0.08]]; // Hz, volume, seconds
-  const samples = new Float32Array(rate * 2.5).map((_, i) => {
-    const t = i / rate;
-    const hit = noise() * 0.4 * Math.exp(-t / 0.002);
-    const ring = tones.reduce((sum, [hz, volume, fade]) => sum + volume * Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / fade), 0);
-    return hit + ring * Math.min(1, t / 0.001);
-  });
-  return fullVolume(samples);
-}
-
 // One kernel popping: a short crack with a little thump under it
 function popSound(rate) {
   const fade = 0.006 + Math.random() * 0.006;
@@ -79,4 +67,4 @@ function projectorSound(rate) {
   return fullVolume(claw.map((s, i) => s + air[i] * 0.1 + 0.05 * Math.sin((2 * Math.PI * 96 * i) / rate)));
 }
 
-if (typeof module !== "undefined") module.exports = { bellSound, clackSound, popSound, projectorSound };
+if (typeof module !== "undefined") module.exports = { clackSound, popSound, projectorSound };

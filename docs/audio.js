@@ -2,9 +2,8 @@
 // so everything starts then. The button in the corner turns it off, and that is remembered.
 const audio = (() => {
   const button = document.getElementById("sound");
-  const bell = document.getElementById("bell");
   let on = localStorage.getItem("sound") !== "off";
-  let context, lobby, ding, clack, pops;
+  let context, lobby, clack, pops;
   let level = 0; // how much of the moving lobby is on the screen, set by animations.js
 
   function play(samples, { volume, side = 0, speed = 1, loop = false, delay = 0, to = context.destination }) {
@@ -21,7 +20,6 @@ const audio = (() => {
     context = new AudioContext();
     lobby = new GainNode(context, { gain: level });
     lobby.connect(context.destination);
-    ding = bellSound(context.sampleRate);
     clack = clackSound(context.sampleRate);
     pops = Array.from({ length: 8 }, () => popSound(context.sampleRate));
     play(projectorSound(context.sampleRate), { volume: 0.09, side: 0.4, loop: true, to: lobby });
@@ -50,7 +48,6 @@ const audio = (() => {
     if (on && !context) start();
     update();
   });
-  bell.addEventListener("click", () => on && play(ding, { volume: 0.315 }));
   update();
 
   return {

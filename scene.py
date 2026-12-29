@@ -22,7 +22,7 @@ FONTS = Path("/usr/share/fonts/truetype")
 SERIF = FONTS / "dejavu" / "DejaVuSerifCondensed-Bold.ttf"
 EYE = 1.95  # eye height
 COUNTER_TOP = 1.24  # top surface of the counter
-BELL_SIZE = 1.6  # the bell on the counter can be clicked on the site, so it is larger than life
+REGISTER = (0.92, 0.85)  # width and height of the cash register, which can be clicked on the site
 # where the popcorn machine and the projector stand: x, (x, projector size)
 PLACEMENT = {"wide": {"popcorn": -2.85, "projector": (4.25, 1.0)}, "tall": {"popcorn": -2.2, "projector": (1.24, 0.85)}}
 # the lit board: (height of its center, width, height)
@@ -485,13 +485,58 @@ def clapper_and_tickets(x, p):
         block(x + 0.4, x + 0.72, 0.1, 0.3, z + i * 0.022, z + i * 0.022 + 0.018, p["cherry" if i % 2 else "cream"], 0.003)
 
 
-def desk_bell(x, p):
-    k = BELL_SIZE
-    cone(x, 0.08, COUNTER_TOP, 0.11 * k, 0.11 * k, 0.02 * k, [p["black"]])
-    profile = [(0.095, 0.02), (0.085, 0.065), (0.055, 0.095), (0.012, 0.11)]
-    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
-        cone(x, 0.08, COUNTER_TOP + z0 * k, r0 * k, r1 * k, (z1 - z0) * k, [p["brass"]], cap=False)
-    add_object(ball_mesh("bell", 0.022 * k, p["brass"]), (x, 0.08, COUNTER_TOP + 0.135 * k))
+def letterboxd_dots(x, y, z, r):
+    """The Letterboxd logo, with the proportions and colors from letterboxd.com/about/brand."""
+    step = 1.697 * r  # distance between the centers
+    # they only glow, so the lamps in the scene don't wash the colors out
+    orange, green, blue, overlap = (mat(f"dots{i}", (0, 0, 0), 1.0) for i in range(4))
+    for m, color in ((orange, (1.0, 0.216, 0.0)), (green, (0.0, 0.745, 0.089)), (blue, (0.051, 0.503, 0.905)), (overlap, (0.091, 0.133, 0.184))):
+        shader = m.node_tree.nodes["Principled BSDF"].inputs
+        shader["Specular IOR Level"].default_value = 0
+        shader["Emission Color"].default_value = (*color, 1)
+        shader["Emission Strength"].default_value = 0.55
+    for i, m in enumerate((orange, green, blue)):
+        cone(x + (i - 1) * step, y, z, r, r, 0.006, [m], 64, rot=(math.pi / 2, 0, 0))
+    u = math.acos(step / 2 / r)
+    for cx in (x - step / 2, x + step / 2):
+        lens = arc(cx - step / 2, y - 0.008, z, r, -u, u, 16) + arc(cx + step / 2, y - 0.008, z, r, math.pi - u, math.pi + u, 16)
+        add_object(make_mesh("overlap", lens, [tuple(range(len(lens)))], [overlap]), (0, 0, 0))
+
+
+def cash_register(x, p):
+    """An old brass register seen from the customer's side: the keys are on the other side, and
+    the window on top, where the price pops up, shows the logo."""
+    z, (width, height) = COUNTER_TOP, REGISTER
+    k = width / 2
+    # the back of the drawer
+    block(x - k, x + k, -0.04, 0.46, z + 0.015, z + 0.16, p["brass"], 0.022)
+    block(x - k + 0.05, x + k - 0.05, -0.05, -0.03, z + 0.045, z + 0.13, p["walnut"], 0.006)
+    block(x - k - 0.012, x + k + 0.012, -0.052, 0.47, z, z + 0.022, p["brass"], 0.008)
+    # body with a fluted lower half and the sign
+    b = k - 0.08
+    block(x - b, x + b, 0.05, 0.44, z + 0.15, z + 0.56, p["brass"], 0.035)
+    block(x - b + 0.04, x + b - 0.04, 0.035, 0.06, z + 0.19, z + 0.325, p["walnut"], 0.006)
+    for i in range(13):
+        dx = (i - 6) * 0.05
+        tube([(x + dx, 0.036, z + 0.195), (x + dx, 0.036, z + 0.32)], 0.013, p["brass"])
+    block(x - b + 0.04, x + b - 0.04, 0.035, 0.06, z + 0.35, z + 0.52, p["black"], 0.01)
+    tube([(x + s * (b - 0.04), 0.034, z + h) for s, h in ((-1, 0.35), (1, 0.35), (1, 0.52), (-1, 0.52))], 0.01, p["brass"], True)
+    add_text("ACCOUNT", x, 0.028, z + 0.435, 0.17, p["board"], 2 * b - 0.16)
+    # the crank on the side
+    cone(x - b, 0.24, z + 0.36, 0.04, 0.03, 0.03, [p["brass"]], 32, rot=(0, -math.pi / 2, 0))
+    tube([(x - b, 0.24, z + 0.36), (x - b - 0.045, 0.24, z + 0.36), (x - b - 0.045, 0.24, z + 0.5)], 0.011, p["brass"])
+    add_object(ball_mesh("knob", 0.033, p["cherry"]), (x - b - 0.045, 0.24, z + 0.52))
+    # the price window: a box with a frame, glass in front and the logo inside
+    w, bottom, top, edge = b - 0.03, z + 0.59, z + height, 0.034
+    block(x - w + 0.05, x + w - 0.05, 0.12, 0.38, z + 0.54, bottom + 0.02, p["brass"], 0.012)
+    block(x - w, x + w, 0.24, 0.38, bottom, top, p["brass"], 0.03)
+    block(x - w + 0.02, x + w - 0.02, 0.225, 0.245, bottom + 0.02, top - 0.02, p["black"], 0)
+    block(x - w, x + w, 0.1, 0.25, bottom, bottom + edge, p["brass"], 0.012)
+    block(x - w, x + w, 0.1, 0.25, top - edge, top, p["brass"], 0.012)
+    for s in (-1, 1):
+        block(x + s * (w - edge / 2) - edge / 2, x + s * (w - edge / 2) + edge / 2, 0.1, 0.25, bottom, top, p["brass"], 0.012)
+    letterboxd_dots(x, 0.21, (bottom + top) / 2, 0.08)
+    block(x - w + 0.01, x + w - 0.01, 0.125, 0.128, bottom + 0.01, top - 0.01, glass(), 0)
 
 
 def wall_lamp(x, z, p):
@@ -586,7 +631,7 @@ def build_scene(tall, p):
     sunburst(3.55, p)
     counter(width, p)
     ticket_booth(p)
-    desk_bell(0.0, p)
+    cash_register(0.0, p)
     marquee(*MARQUEE["tall" if tall else "wide"], p)
     sign(4.62, p)
 
@@ -644,7 +689,7 @@ def color_bleed(tall):
     green.light_linking.receiver_collection = tiles
     for tile in tiles.collection_objects:
         tile.light_linking.link_state = "EXCLUDE"
-    add_light((0, 0.2, 1.75), 7, (1.0, 0.03, 0.03), 0.15, kind="POINT")  # red curtain of the ticket window on the counter
+    add_light((0, 0.64, 1.6), 7, (1.0, 0.03, 0.03), 0.15, kind="POINT")  # red curtain of the ticket window on the counter
     for i, color in enumerate(((1.0, 0.02, 0.03), (1.0, 0.3, 0.0), (0.02, 1.0, 0.15))):  # syrups on the marble
         add_light((ax - 0.36 + i * 0.36, 0.02, COUNTER_TOP + 0.62), 3.5, color, 0.05, kind="POINT")
     add_light((-ax, -0.12, COUNTER_TOP + 0.55), 3, (1.0, 0.5, 0.06), 0.2, kind="POINT")  # yellow from the popcorn
@@ -721,11 +766,11 @@ def set_up(name, res, visible_width, center_z):
 
 def make(name, res, visible_width, center_z):
     scene, camera, path = set_up(name, res, visible_width, center_z)
-    # where the search field and the bell are, in percent, for docs/style.css
+    # where the search field and the cash register are, in percent, for docs/style.css
     z, board_width, board_height = MARQUEE[name]
     for label, half, y, top, bottom in (
         ("BOARD", board_width / 2, 0.2, z + board_height / 2, z - board_height / 2),
-        ("BELL", 0.11 * BELL_SIZE, 0.08, COUNTER_TOP + 0.157 * BELL_SIZE, COUNTER_TOP),
+        ("REGISTER", REGISTER[0] / 2, -0.04, COUNTER_TOP + REGISTER[1], COUNTER_TOP),
     ):
         a = world_to_camera_view(scene, camera, Vector((-half, y, top)))
         b = world_to_camera_view(scene, camera, Vector((half, y, bottom)))

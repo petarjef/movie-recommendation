@@ -57,13 +57,12 @@ body {
   91% { filter: brightness(0.975); }
 }
 
-/* The bell on the counter (scene.py prints where it is); the click area is larger than the bell */
-#bell {
-  position: absolute; left: 48.82%; top: 59.07%; width: 2.37%; height: 2.25%;
-  background: none; border: 0; border-radius: 50%; cursor: pointer; transition: box-shadow 0.2s;
+/* The cash register on the counter (scene.py prints where it is) */
+#account {
+  position: absolute; left: 46.88%; top: 53.69%; width: 6.23%; height: 7.68%;
+  background: none; border: 0; border-radius: 8px; cursor: pointer; transition: box-shadow 0.2s;
 }
-#bell::after { content: ""; position: absolute; inset: -14px -16px -8px; }
-#bell:hover, #bell:focus-visible { outline: 0; box-shadow: 0 0 22px 8px rgba(255, 210, 120, 0.4); }
+#account:hover, #account:focus-visible { outline: 0; box-shadow: 0 0 26px 8px rgba(255, 210, 120, 0.45); }
 
 #sound {
   position: absolute; top: 16px; right: 16px; z-index: 11; width: 44px; height: 44px; padding: 9px;
@@ -241,39 +240,67 @@ main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the ticke
   writing-mode: vertical-rl; font-size: 12px; letter-spacing: 2px; color: var(--red); font-weight: bold;
 }
 
-/* The window with more about one movie */
-html:has(#about[open]) { overflow: hidden; scrollbar-gutter: stable; }
-#about {
-  margin: auto; width: min(880px, 100vw - 28px); max-height: calc(100vh - 28px); max-height: calc(100svh - 28px);
+/* A window over the page */
+html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+dialog {
+  --width: 880px;
+  margin: auto; width: min(var(--width), 100vw - 28px); max-height: calc(100vh - 28px); max-height: calc(100svh - 28px);
   overflow-y: auto; border: 0; border-radius: 14px; background: var(--cream); color: var(--ink);
   box-shadow: 0 0 0 4px var(--gold), 0 24px 80px #000;
 }
-#about[open] { display: grid; grid-template-columns: 38% 1fr; animation: open 0.22s ease-out; }
-#about::backdrop { background: rgba(5, 3, 3, 0.8); animation: dim 0.22s; }
+dialog[open] { animation: open 0.22s ease-out; }
+dialog::backdrop { background: rgba(5, 3, 3, 0.8); animation: dim 0.22s; }
 @keyframes open { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
 @keyframes dim { from { opacity: 0; } }
+dialog .title { font: bold 28px/1.15 Georgia, "Times New Roman", serif; padding-right: 36px; }
+dialog a { color: var(--ink); font-weight: bold; text-underline-offset: 3px; }
+dialog a:hover, dialog a:focus-visible { color: var(--red); }
+dialog dt { color: var(--red); font-weight: bold; }
+dialog .action {
+  padding: 13px 22px; cursor: pointer; background: var(--red); color: #fff; border: 0; border-radius: 8px;
+  font: bold 16px "Trebuchet MS", system-ui, sans-serif;
+}
+dialog .action:hover, dialog .action:focus-visible { background: #ad1c33; outline: 3px solid var(--gold); }
+dialog .close {
+  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; cursor: pointer;
+  background: rgba(241, 227, 189, 0.9); color: var(--ink); border: 0; border-radius: 50%; font-size: 18px;
+}
+dialog .close:hover, dialog .close:focus-visible { background: var(--red); color: #fff; outline: 0; }
+
+/* More about one movie */
+#about[open] { display: grid; grid-template-columns: 38% 1fr; }
 #about .poster { width: 100%; height: 100%; aspect-ratio: 2 / 3; border-radius: 0; font-size: 90px; }
 #about .text { padding: 30px 30px 26px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
-#about .title { font: bold 28px/1.15 Georgia, "Times New Roman", serif; padding-right: 36px; }
 #about .original { font-style: italic; color: #6b4a3a; }
 #about .facts { font-size: 15px; }
 #about .plot { line-height: 1.5; border-top: 2px dashed rgba(42, 20, 16, 0.4); padding-top: 14px; margin-top: 4px; }
 #about dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
-#about dt { color: var(--red); font-weight: bold; }
-#about dd a { color: var(--ink); font-weight: bold; text-underline-offset: 3px; }
-#about dd a:hover, #about dd a:focus-visible { color: var(--red); }
-#about .similar {
+#about .action {
   position: sticky; bottom: 16px; /* always in view, even when the text is long */
   box-shadow: 0 0 0 8px var(--cream), 0 16px 0 8px var(--cream); /* hides the text that goes under it */
-  margin-top: auto; align-self: start; padding: 13px 22px; cursor: pointer;
-  background: var(--red); color: #fff; border: 0; border-radius: 8px; font: bold 16px "Trebuchet MS", system-ui, sans-serif;
+  margin-top: auto; align-self: start;
 }
-#about .similar:hover, #about .similar:focus-visible { background: #ad1c33; outline: 3px solid var(--gold); }
-#about .close {
-  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; cursor: pointer;
-  background: rgba(241, 227, 189, 0.9); color: var(--ink); border: 0; border-radius: 50%; font-size: 18px;
+
+/* The Letterboxd account */
+#connect { --width: 560px; padding: 30px; line-height: 1.5; }
+#connect > * + * { margin-top: 14px; }
+#connect .close { margin: 0; }
+#connect ol { padding-left: 22px; }
+#connect li + li { margin-top: 6px; }
+#connect:not(.known) .again, #connect.known .first { display: none; }
+#connect .again { border-top: 2px dashed rgba(42, 20, 16, 0.4); padding-top: 14px; font-weight: bold; }
+#connected { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+#connect dl { flex: 0 0 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; }
+#connect dd { font-weight: bold; text-align: right; }
+#forget { padding: 6px 0; background: none; border: 0; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#forget:hover, #forget:focus-visible { color: var(--red); }
+.drop {
+  display: block; padding: 26px 16px; text-align: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.35); border: 2px dashed var(--red); border-radius: 10px; font-weight: bold;
 }
-#about .close:hover, #about .close:focus-visible { background: var(--red); color: #fff; outline: 0; }
+.drop:hover, .drop:focus-within, .dragging .drop { background: var(--red); color: #fff; outline: 3px solid var(--gold); }
+#connect [role="alert"] { color: var(--red); font-weight: bold; }
+#connect .small { font-size: 13px; color: #6b4a3a; }
 
 /* lies at the bottom of the image, or at the bottom of the page once there are tickets */
 footer {
@@ -286,7 +313,7 @@ footer {
   .scene { --ratio: calc(5 / 9); --anchor: 52%; }
   ::view-transition { --pitch: 13.25vh; }
   .board { left: 16.62%; top: 40.5%; width: 66.76%; height: 6.65%; }
-  #bell { left: 47.51%; top: 59.55%; width: 4.97%; height: 1.97%; }
+  #account { left: 43.39%; top: 54.84%; width: 13.21%; height: 6.78%; }
   #query { font-size: clamp(16px, 4.5cqw, 40px); }
 }
 
@@ -301,8 +328,10 @@ footer {
   #about[open] { grid-template-columns: 1fr; }
   #about .poster { aspect-ratio: auto; height: 28vh; object-position: 50% 22%; }
   #about .text { padding: 20px 18px; }
-  #about .title { font-size: 23px; padding-right: 0; }
-  #about .similar { align-self: stretch; }
+  dialog .title { font-size: 23px; }
+  #about .title { padding-right: 0; }
+  #about .action { align-self: stretch; }
+  #connect { padding: 22px 18px; }
 }
 
 /* 35 mm grain (made by grain.js): 12 moves in half a second = 24 frames a second */
@@ -330,5 +359,5 @@ footer {
   .grain, .film { animation: none; }
   #tickets li { animation: none; }
   .ticket { transition: none; }
-  #about[open], #about::backdrop { animation: none; }
+  dialog[open], dialog::backdrop { animation: none; }
 }

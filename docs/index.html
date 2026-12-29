@@ -7,17 +7,17 @@
   <meta name="description" content="Type in a movie you like and get a list of similar ones.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>">
   <!-- raise ?v= after changing an image, css or js file, so browsers drop the old copy -->
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="lobby">
     <div class="scene">
       <div class="film">
         <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcset="lobby-tall.jpg?v=13">
-          <img src="lobby-wide.jpg?v=13" alt="Art deco cinema box office with a popcorn machine, a drinks fountain and a film projector">
+          <source media="(max-aspect-ratio: 9/10)" srcset="lobby-tall.jpg?v=14">
+          <img src="lobby-wide.jpg?v=14" alt="Art deco cinema box office with a popcorn machine, a drinks fountain and a film projector">
         </picture>
-        <button id="bell" type="button" aria-label="Ring the bell"></button>
+        <button id="account" type="button" title="Your Letterboxd account" aria-label="Your Letterboxd account"></button>
       </div>
       <h1 class="visually-hidden">Movie Recommendation</h1>
       <form class="board" role="search">
@@ -46,16 +46,39 @@
 
   <div id="film" aria-hidden="true"></div>
   <dialog id="about" aria-labelledby="about-title"></dialog>
+  <dialog id="connect" aria-labelledby="connect-title">
+    <h3 class="title" id="connect-title">Your Letterboxd account</h3>
+    <div id="connected" hidden>
+      <dl></dl>
+      <button id="mine" class="action" type="button">Movies for you</button>
+      <button id="forget" type="button">Forget my movies</button>
+    </div>
+    <p class="first">Get movies based on everything you have rated. The ones you have already watched are left out.</p>
+    <p class="again">Rated something new? Add a new ZIP file:</p>
+    <ol>
+      <li>Open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your data on Letterboxd ↗</a> and choose <b>Export your data</b>. You get a ZIP file.</li>
+      <li>Add that file here.</li>
+    </ol>
+    <label class="drop">
+      <input class="visually-hidden" type="file" accept=".zip,application/zip,application/x-zip-compressed,.csv,text/csv" multiple>
+      Drop the ZIP file here or <u>choose it</u>
+    </label>
+    <p role="alert" hidden></p>
+    <p class="small">The file is read in your browser and isn't sent anywhere. This site is not affiliated with Letterboxd.</p>
+    <button class="close" type="button" aria-label="Close">✕</button>
+  </dialog>
 
   <footer id="tmdb" hidden>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 
-  <script src="search.js?v=13"></script>
-  <script src="reasons.js?v=13"></script>
-  <script src="app.js?v=13"></script>
-  <script src="grain.js?v=13"></script>
-  <script src="sounds.js?v=13"></script>
-  <script src="audio.js?v=13"></script>
-  <script src="popcorn.js?v=13"></script>
-  <script src="animations.js?v=13"></script>
+  <script src="search.js?v=14"></script>
+  <script src="reasons.js?v=14"></script>
+  <script src="letterboxd.js?v=14"></script>
+  <script src="app.js?v=14"></script>
+  <script src="account.js?v=14"></script>
+  <script src="grain.js?v=14"></script>
+  <script src="sounds.js?v=14"></script>
+  <script src="audio.js?v=14"></script>
+  <script src="popcorn.js?v=14"></script>
+  <script src="animations.js?v=14"></script>
 </body>
 </html>

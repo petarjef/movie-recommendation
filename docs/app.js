@@ -105,7 +105,7 @@ function openAbout(i) {
   row("Trailer", m.v ? link("Watch on YouTube", "https://www.youtube.com/watch?v=" + encodeURIComponent(m.v)) : "N/A");
   row("Letterboxd", link("Rating and reviews", "https://letterboxd.com/tmdb/" + m.i));
 
-  const similar = el("button", "similar", "Find similar movies");
+  const similar = el("button", "action", "Find similar movies");
   similar.type = "button";
   similar.hidden = !m.s.length;
   similar.addEventListener("click", () => {
@@ -189,18 +189,23 @@ document.getElementById("exit").addEventListener("click", () => {
   else scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" });
 });
 
+// Puts a new list of tickets on the page. list is [[place in movies, reason], ...]
+function showList(text, list) {
+  changeTickets(() => {
+    heading.textContent = text;
+    bar.hidden = !list.length;
+    tickets.replaceChildren(...list.map(([i, reason], n) => ticket(i, reason, n + 1)));
+  });
+  loadPlots(); // so they are ready when a ticket is clicked
+}
+
 function show(i) {
   const m = movies[i];
   query.value = m.t;
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
   showNotice(m.s.length ? "" : "Not enough data for this movie.");
-  changeTickets(() => {
-    heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
-    bar.hidden = !m.s.length;
-    tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
-  });
-  loadPlots(); // so they are ready when a ticket is clicked
+  showList(`${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`, m.s.map((j) => [j, reasons(m, movies[j])]));
 }
 
 query.addEventListener("input", () => {
@@ -234,7 +239,7 @@ form.addEventListener("submit", (e) => {
   showNotice("That movie isn't on the list. Check the spelling or try another one.");
 });
 
-fetch("data.json", { cache: "no-cache" }) // always asks for the newest list
+const loaded = fetch("data.json", { cache: "no-cache" }) // always asks for the newest list
   .then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();

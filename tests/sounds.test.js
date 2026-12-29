@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { bellSound, clackSound, popSound, projectorSound } = require("../docs/sounds.js");
+const { clackSound, popSound, projectorSound } = require("../docs/sounds.js");
 
 const RATE = 44100;
 const peak = (samples, from = 0, to = samples.length) => {
@@ -19,16 +19,9 @@ const strength = (samples, hz) => {
 };
 
 test("every sound uses the full volume without distorting", () => {
-  for (const sound of [bellSound(RATE), clackSound(RATE), popSound(RATE), projectorSound(RATE)]) {
+  for (const sound of [clackSound(RATE), popSound(RATE), projectorSound(RATE)]) {
     assert.ok(Math.abs(peak(sound) - 1) < 1e-6);
   }
-});
-
-test("bell rings at one clear pitch and slowly dies out", () => {
-  const bell = bellSound(RATE);
-  assert.ok(strength(bell, 2350) > 5 * strength(bell, 1800));
-  assert.ok(peak(bell, RATE * 0.5, RATE * 0.6) > 0.1);
-  assert.ok(peak(bell, bell.length - 400) < 0.01);
 });
 
 test("pop is short and starts at once", () => {

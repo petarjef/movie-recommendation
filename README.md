@@ -1,6 +1,6 @@
 # Movie Recommendation
 
-Type in a movie you like and get a list of similar ones. It knows 9,890 movies.
+Type in a movie you like and get a list of similar ones, or add your Letterboxd ratings and get movies based on all of them. It knows 9,890 movies.
 
 Try it: https://petarjef.github.io/movie-recommendation/
 
@@ -24,8 +24,10 @@ To check it, I looked at movies that belong to a series. On average 91% of the o
 
 The website only reads those saved lists, so it runs on GitHub Pages without a server. Search for a movie and the similar ones come out as cinema tickets. Each ticket says why the movie was picked, for example the same director or shared themes. Click a ticket to read what the movie is about and watch the trailer, and from there you can look for movies similar to that one.
 
-The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector and the bell on the counter have sounds, which are computed in the browser with JavaScript. Click the bell to ring it.
+Click the cash register to use your Letterboxd account. Letterboxd lets you download your data as a ZIP file, and the website reads the ratings from it. A movie gets points when it is on the list of something you rated high, and loses points when it is on the list of something you rated low. Movies you have already watched are left out. The file is read in your browser and isn't sent anywhere.
+
+The cinema in the background is a 3D scene made in Blender with Python. The popcorn and the projector have sounds, which are computed in the browser with JavaScript.
 
 ---
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+This product uses the TMDB API but is not endorsed or certified by TMDB. It is not affiliated with Letterboxd.

@@ -24,4 +24,17 @@ function search(movies, query, limit = 8) {
   return groups.flat().slice(0, limit);
 }
 
-if (typeof module !== "undefined") module.exports = { normalize, search };
+// Returns a function that finds one movie by its title and year. Lists on other sites sometimes
+// have the year one off, so the years next to it are tried too.
+function finder(movies) {
+  const places = new Map();
+  const add = (title, year, i) => {
+    const key = normalize(title) + "|" + year;
+    if (!places.has(key)) places.set(key, i); // better known movies come first in the file
+  };
+  movies.forEach((m, i) => add(m.t, m.y, i));
+  movies.forEach((m, i) => m.o && add(m.o, m.y, i));
+  return (title, year) => [year, year + 1, year - 1].map((y) => places.get(normalize(title) + "|" + y)).find((i) => i !== undefined);
+}
+
+if (typeof module !== "undefined") module.exports = { finder, normalize, search };
