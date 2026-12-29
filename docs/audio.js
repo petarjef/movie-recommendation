@@ -23,7 +23,7 @@ const audio = (() => {
     lobby.connect(context.destination);
     ding = bellSound(context.sampleRate);
     pops = Array.from({ length: 8 }, () => popSound(context.sampleRate));
-    play(projectorSound(context.sampleRate), { volume: 0.14, side: 0.4, loop: true, to: lobby });
+    play(projectorSound(context.sampleRate), { volume: 0.1, side: 0.4, loop: true, to: lobby });
   }
 
   function update() {
@@ -56,7 +56,7 @@ const audio = (() => {
     pop() {
       if (!on || !context || level === 0) return;
       const samples = pops[Math.floor(Math.random() * pops.length)];
-      play(samples, { volume: 0.04 + Math.random() * 0.14, side: -0.4, speed: 0.8 + Math.random() * 0.5, to: lobby });
+      play(samples, { volume: 0.03 + Math.random() * 0.1, side: -0.4, speed: 0.8 + Math.random() * 0.5, to: lobby });
     },
     setLevel(share) {
       level = share;
