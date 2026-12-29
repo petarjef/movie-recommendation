@@ -2,9 +2,11 @@ const form = document.querySelector(".board");
 const query = document.getElementById("query");
 const suggestions = document.getElementById("suggestions");
 const tickets = document.getElementById("tickets");
+const bar = document.getElementById("bar"); // the heading and the EXIT sign, stays in view above the tickets
 const heading = document.getElementById("heading");
 const notice = document.getElementById("notice");
 const about = document.getElementById("about");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 let movies = [];
 let found = [];
@@ -132,19 +134,28 @@ function ticket(i, reason, number) {
   return li;
 }
 
+function showTickets(behavior) {
+  // the bar is sticky, so it can't be the thing to scroll to
+  if (!bar.hidden) bar.parentElement.scrollIntoView({ behavior, block: "start" });
+}
+
+document.getElementById("exit").addEventListener("click", () => {
+  scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" });
+});
+
 // Changes the page like a projector changes the slide: the old one slides down and the new one
 // comes in from above (the movement is in style.css). Older browsers just scroll to the tickets.
 function changeSlide(update) {
-  const slides = document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const slides = document.startViewTransition && !calm.matches;
   tickets.classList.toggle("still", Boolean(slides));
   if (!slides) {
     update();
-    heading.scrollIntoView({ behavior: "smooth", block: "start" });
+    showTickets("smooth");
     return;
   }
   const transition = document.startViewTransition(() => {
     update();
-    heading.scrollIntoView({ behavior: "instant", block: "start" });
+    showTickets("instant");
   });
   transition.ready
     .then(() => {
@@ -162,7 +173,7 @@ function show(i) {
   showNotice(m.s.length ? "" : "Not enough data for this movie.");
   changeSlide(() => {
     heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
-    heading.hidden = !m.s.length;
+    bar.hidden = !m.s.length;
     tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));
   });
   loadPlots(); // so they are ready when a ticket is clicked
@@ -195,7 +206,7 @@ form.addEventListener("submit", (e) => {
   if (choice !== undefined) return show(choice);
   closeSuggestions();
   tickets.replaceChildren();
-  heading.hidden = true;
+  bar.hidden = true;
   showNotice("That movie isn't on the list. Check the spelling or try another one.");
 });
 
