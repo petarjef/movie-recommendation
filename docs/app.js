@@ -139,24 +139,11 @@ function showTickets(behavior) {
   if (!bar.hidden) bar.parentElement.scrollIntoView({ behavior, block: "start" });
 }
 
-document.getElementById("exit").addEventListener("click", () => {
-  scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" });
-});
-
-// Changes the page like a projector changes the slide: the old one slides down and the new one
-// comes in from above (the movement is in style.css). Older browsers just scroll to the tickets.
-function changeSlide(update) {
-  const slides = document.startViewTransition && !calm.matches;
-  tickets.classList.toggle("still", Boolean(slides));
-  if (!slides) {
-    update();
-    showTickets("smooth");
-    return;
-  }
-  const transition = document.startViewTransition(() => {
-    update();
-    showTickets("instant");
-  });
+// Changes the page like a projector changes the slide (the movement is in style.css). The tickets
+// are below the box office, so they come in from below, and going back brings it in from above.
+function moveFilm(change, back = false) {
+  document.documentElement.classList.toggle("back", back);
+  const transition = document.startViewTransition(change);
   transition.ready
     .then(() => {
       const frame = document.getAnimations().find((a) => a.animationName === "frame-in");
@@ -165,13 +152,35 @@ function changeSlide(update) {
     .catch(() => {}); // the browser skips the movement when the page is hidden
 }
 
+// Older browsers just scroll
+const filmMoves = () => Boolean(document.startViewTransition) && !calm.matches;
+
+function changeTickets(update) {
+  const moves = filmMoves();
+  tickets.classList.toggle("still", moves);
+  if (moves) {
+    moveFilm(() => {
+      update();
+      showTickets("instant");
+    });
+  } else {
+    update();
+    showTickets("smooth");
+  }
+}
+
+document.getElementById("exit").addEventListener("click", () => {
+  if (filmMoves()) moveFilm(() => scrollTo({ top: 0, behavior: "instant" }), true);
+  else scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" });
+});
+
 function show(i) {
   const m = movies[i];
   query.value = m.t;
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
   showNotice(m.s.length ? "" : "Not enough data for this movie.");
-  changeSlide(() => {
+  changeTickets(() => {
     heading.textContent = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
     bar.hidden = !m.s.length;
     tickets.replaceChildren(...m.s.map((j, n) => ticket(j, reasons(m, movies[j]), n + 1)));

@@ -125,7 +125,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 14px; }
 /* The heading and the EXIT sign, which goes back to the top */
 #bar {
   --hang: 18px;
-  position: sticky; top: 0; z-index: 3; padding: var(--hang) 0 14px; margin-bottom: 4px;
+  position: sticky; top: 0; z-index: 3; padding: var(--hang) 14px 14px; margin: 0 -14px 4px; /* a bit wider than the tickets it covers */
   display: flex; justify-content: center; gap: 20px; background: var(--dark);
 }
 h2 {
@@ -158,17 +158,20 @@ h2 {
 @keyframes appear { from { opacity: 0; transform: translateY(18px); } }
 
 /* Choosing a movie moves the film by one frame: the edges of the film come in over the picture,
-   which keeps its size, the old frame slides down and the new one comes from above */
+   which keeps its size, the old frame slides up and the new one comes from below, because that is
+   where the tickets are. Going back to the top (html.back) moves everything the other way */
 #tickets.still li { animation: none; }
 main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the tickets fill a whole frame */
 #film { position: fixed; inset: 0; pointer-events: none; view-transition-name: film; } /* empty, it only holds the place of the edges */
 ::view-transition {
+  --way: -1; /* up */
   --time: 0.95s;
   --edge: max(5vw, 30px);
-  --pitch: 26.5vh; /* four holes per frame, like on real film; a frame and the line above it are 106vh */
+  --pitch: 26.5vh; /* four holes per frame, like on real film; a frame and the line next to it are 106vh */
   --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 25' preserveAspectRatio='none'%3E%3Crect y='7' width='28' height='11' rx='2.5' fill='%23f6e2b8'/%3E%3C/svg%3E");
   background: #0d0705;
 }
+.back::view-transition { --way: 1; }
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: frame-out var(--time) both; }
 ::view-transition-new(root) { animation-name: frame-in; }
@@ -184,12 +187,12 @@ main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the ticke
 }
 @keyframes frame-out {
   0%, 20% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
-  66%, 100% { transform: translateY(108%); }
+  66%, 100% { transform: translateY(calc(var(--way) * 108%)); }
 }
 @keyframes frame-in {
-  0%, 20% { transform: translateY(-106%); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
-  66% { transform: translateY(2%); }
-  73% { transform: translateY(-1%); }
+  0%, 20% { transform: translateY(calc(var(--way) * -106%)); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  66% { transform: translateY(calc(var(--way) * 2%)); }
+  73% { transform: translateY(calc(var(--way) * -1%)); }
   80%, 100% { transform: none; }
 }
 @keyframes film-edges { /* in from the sides, and out again once the frame is in place */
@@ -199,9 +202,9 @@ main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the ticke
 }
 @keyframes film-holes { /* the holes move together with the frames */
   0%, 20% { background-position-y: 0; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
-  66% { background-position-y: 108vh; }
-  73% { background-position-y: 105vh; }
-  80%, 100% { background-position-y: 106vh; }
+  66% { background-position-y: calc(var(--way) * 108vh); }
+  73% { background-position-y: calc(var(--way) * 105vh); }
+  80%, 100% { background-position-y: calc(var(--way) * 106vh); }
 }
 
 /* Ticket */
