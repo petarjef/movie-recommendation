@@ -169,8 +169,10 @@ function moveFilm(change, back = false) {
     .catch(() => {}); // the browser skips the movement when the page is hidden
 }
 
-// Older browsers just scroll
-const filmMoves = () => Boolean(document.startViewTransition) && !calm.matches;
+// Older browsers just scroll, and so does Safari, where the page crashed in the middle of the movement.
+// Every browser on an iPhone is Safari inside, and they all say Apple here.
+const safari = navigator.vendor.startsWith("Apple");
+const filmMoves = () => Boolean(document.startViewTransition) && !safari && !calm.matches;
 
 function changeTickets(update) {
   const moves = filmMoves();
