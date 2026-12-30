@@ -169,8 +169,8 @@ function showTickets(behavior) {
   if (!bar.hidden) bar.parentElement.scrollIntoView({ behavior, block: "start" });
 }
 
-// Changes the page like a projector changes the slide (the movement is in style.css). The tickets
-// are below the box office, so they come in from below, and going back brings it in from above.
+// Changes the page by moving the film one frame (the movement is in style.css). The tickets are
+// below the box office, so they come in from below. Going back brings the box office in from above.
 function moveFilm(change, back = false) {
   document.documentElement.classList.toggle("back", back);
   if (byHand) return moveByHand(change, back); // in film.js

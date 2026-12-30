@@ -99,7 +99,7 @@ function addHit(hits, rate, at, volume, seconds) {
   for (let i = 0; i < length; i++) hits[start + i] += (volume / length) * Math.sin((Math.PI * i) / length) ** 2;
 }
 
-// The echo of the lobby: four delays that repeat, where the high tones die first, and two that blur them
+// The echo of the lobby: four delays that repeat, where the high tones fade first, and two that blur them
 function addEcho(samples, rate, volume, seconds) {
   const echo = new Float32Array(samples.length);
   for (const delay of [0.0297, 0.0371, 0.0411, 0.0437]) {

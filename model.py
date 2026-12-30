@@ -2,7 +2,7 @@
 
 Usage:  python model.py [movies.json.gz]
 
-The idea: every feature of a movie (genres, keywords, directors, actors, plot) becomes
+Every feature of a movie (genres, keywords, directors, actors, plot) becomes
 a TF-IDF vector, so rare things (the same director) are worth more than common ones
 (the genre "Drama"). "Themes" are learned from which keywords and plot words appear
 together, so a movie about the "mafia" is also close to one about a "gangster".
@@ -28,7 +28,7 @@ DEAD_TRAILERS = FOLDER / "dead_trailers.json"  # made by check_trailers.py
 WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.12, "actors": 0.25, "year": 0.1}
 CUTOFF = 0.255  # how similar a movie has to be to get on the list
 AT_LEAST = 3  # the closest movies are shown even when none of them passes the cutoff
-KNOWN = 0.015  # small head start for movies that more people have voted for
+KNOWN = 0.015  # small bonus for movies that more people have voted for
 SCORED = 12  # how many of the first recommendations series_hit_rate looks at
 
 # TMDB tags that say nothing about the movie: scenes after the credits and the mood of whoever added the tag
@@ -70,7 +70,7 @@ def _terms(movies, field):
 
 def _keywords(movies):
     """Like TF-IDF, but rare keywords count even more, and a movie with only one or two
-    keywords doesn't get full marks for sharing one."""
+    keywords doesn't get the full score for sharing one."""
     counts = CountVectorizer(analyzer=lambda terms: terms).fit_transform([m.get("keywords") or [] for m in movies])
     movies_with = np.asarray((counts > 0).sum(axis=0)).ravel()
     x = counts @ sparse.diags(np.log((1 + len(movies)) / (1 + movies_with)) ** 2)

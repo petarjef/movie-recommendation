@@ -6,7 +6,7 @@
   const LISTS = [
     ["search", "Most searched", movieName],
     ["open", "Most opened", movieName],
-    ["missing", "Not found", (text) => `“${text}”`],
+    ["missing", "Not found", (text) => `"${text}"`],
     ["referrer", "Came from", (name) => name || "Directly"],
     ["country", "Countries", countryName],
     ["device", "Devices", (name) => name],

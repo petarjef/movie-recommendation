@@ -153,7 +153,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 14px; }
 }
 h2 {
   align-self: center; text-align: center; color: var(--gold); font-size: 22px;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; /* some titles are endless */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; /* a long title is cut after three lines */
 }
 #genre {
   flex: none; align-self: center; height: 38px; padding: 0 10px; cursor: pointer;

@@ -52,7 +52,7 @@ test("movies similar to a liked one come in the order of its list", () => {
   assert.deepStrictEqual(places([{ i: 0, rating: 5 }]), [2, 3]);
 });
 
-test("a higher rating pulls more than a lower one", () => {
+test("a higher rating gives more points than a lower one", () => {
   const order = (first, second) => places([{ i: 0, rating: first }, { i: 4, rating: second }]).filter((i) => i !== 3);
   assert.deepStrictEqual(order(5, 3.5), [2, 5]);
   assert.deepStrictEqual(order(3.5, 5), [5, 2]);
@@ -62,7 +62,7 @@ test("a movie similar to two liked ones comes before those similar to one", () =
   assert.strictEqual(places([{ i: 0, rating: 5 }, { i: 4, rating: 5 }])[0], 3);
 });
 
-test("a low rating pushes similar movies away", () => {
+test("a low rating takes points from similar movies", () => {
   assert.strictEqual(places([{ i: 1, rating: 5 }])[0], 3);
   assert.strictEqual(places([{ i: 1, rating: 5 }, { i: 4, rating: 0.5 }])[0], 2);
 });

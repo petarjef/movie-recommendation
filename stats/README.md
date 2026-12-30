@@ -18,7 +18,7 @@ One person counts once a day for each thing, so clicking the same movie ten time
 
 A day starts at midnight in Belgrade. Known bots are left out, and so is every browser where the admin has logged in.
 
-To know who was already counted, the server makes a hash of the IP address, the browser, what they did and a random salt. The salt and the hashes are deleted with the first message of the next day. The IP address itself is never saved. The same person on a phone and a computer counts as two, and two people with the same browser on the same Wi-Fi can count as one.
+To know who was already counted, the server makes a hash of the IP address, the browser, what they did and a random salt. It deletes the salt and the hashes when the first message of the next day comes, and it never saves the IP address itself. The same person on a phone and a computer counts as two, and two people with the same browser on the same Wi-Fi can count as one.
 
 ## Setting it up
 

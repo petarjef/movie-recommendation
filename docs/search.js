@@ -4,7 +4,7 @@ function normalize(s) {
     .toLowerCase()
     .replace(/đ/g, "dj")
     .normalize("NFD")
-    .replace(/\p{M}/gu, "") // drops accents: é -> e, č -> c
+    .replace(/\p{M}/gu, "") // drops accents, so é becomes e and č becomes c
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }

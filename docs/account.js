@@ -35,7 +35,7 @@
 
   function showMine() {
     const found = recommend(movies, rated, { genre: genre.value });
-    if (!found.length) return setProblem("None of the movies you rated are on our list, so there is nothing to go by.");
+    if (!found.length) return setProblem("None of the movies you rated are on our list, so there is nothing to recommend.");
     connect.close();
     query.value = "";
     showNotice("");
