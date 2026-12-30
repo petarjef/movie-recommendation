@@ -104,7 +104,7 @@ body::after {
   background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.5) 100%);
 }
 /* when there are tickets, the image fades into the background below it */
-body:has(#tickets li) .lobby::after {
+body:has(#tickets li) .lobby:not(.first)::after { /* .first: while it goes away for the first tickets */
   content: ""; position: absolute; inset: auto 0 0; height: 22%; pointer-events: none;
   background: linear-gradient(transparent, var(--dark));
 }
@@ -193,28 +193,32 @@ h2 {
 #tickets.still li { animation: none; }
 main:has(#tickets li) { min-height: 100vh; min-height: 100svh; } /* so the tickets fill a whole frame */
 #film { position: fixed; inset: 0; pointer-events: none; view-transition-name: film; } /* empty, it only holds the place of the edges */
-::view-transition {
+:root {
   --way: -1; /* up */
-  --time: 0.95s;
+  --time: 0.95s; /* the same as in film.js */
   --edge: max(5vw, 30px);
   --pitch: 26.5vh; /* four holes per frame, like on real film; a frame and the line next to it are 106vh */
   --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 25' preserveAspectRatio='none'%3E%3Crect y='7' width='28' height='11' rx='2.5' fill='%23f6e2b8'/%3E%3C/svg%3E");
-  background: #0d0705;
+  --strip:
+    var(--hole) calc(var(--edge) * 0.22) 0 / calc(var(--edge) * 0.56) var(--pitch) repeat-y,
+    var(--hole) calc(100% - var(--edge) * 0.22) 0 / calc(var(--edge) * 0.56) var(--pitch) repeat-y,
+    linear-gradient(#0d0705 0 0) 0 0 / var(--edge) 100% repeat-y,
+    linear-gradient(#0d0705 0 0) 100% 0 / var(--edge) 100% repeat-y;
 }
-.back::view-transition { --way: 1; }
+:root.back { --way: 1; }
+::view-transition { background: #0d0705; }
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: frame-out var(--time) both; }
 ::view-transition-new(root) { animation-name: frame-in; }
 ::view-transition-image-pair(film) { display: none; }
 ::view-transition-group(film) {
   inset: 0; width: auto; height: auto; transform: none;
-  background:
-    var(--hole) calc(var(--edge) * 0.22) 0 / calc(var(--edge) * 0.56) var(--pitch) repeat-y,
-    var(--hole) calc(100% - var(--edge) * 0.22) 0 / calc(var(--edge) * 0.56) var(--pitch) repeat-y,
-    linear-gradient(#0d0705 0 0) 0 0 / var(--edge) 100% repeat-y,
-    linear-gradient(#0d0705 0 0) 100% 0 / var(--edge) 100% repeat-y;
+  background: var(--strip);
   animation: film-edges var(--time) both, film-holes var(--time) both;
 }
+/* the same in Safari, where film.js moves the page */
+#film.moving { z-index: 8; background: var(--strip); animation: film-edges var(--time) both, film-holes var(--time) both; }
+.old-frame { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 @keyframes frame-out {
   0%, 20% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
   66%, 100% { transform: translateY(calc(var(--way) * 108%)); }
@@ -342,7 +346,7 @@ footer {
 
 @media (max-aspect-ratio: 9/10) { /* taller image, for phones (the same breakpoint as in <picture>) */
   .scene { --ratio: calc(5 / 9); --anchor: 52%; --reach: 0.365; }
-  ::view-transition { --pitch: 13.25vh; }
+  :root { --pitch: 13.25vh; }
   .board { left: 16.62%; top: 40.5%; width: 66.76%; height: 6.65%; }
   #door { --left: 68; --top: 63.21; --width: 17.14; --height: 6.51; }
   #account { left: 43.97%; top: 54.84%; width: 12.07%; height: 6.78%; }

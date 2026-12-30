@@ -173,6 +173,7 @@ function showTickets(behavior) {
 // are below the box office, so they come in from below, and going back brings it in from above.
 function moveFilm(change, back = false) {
   document.documentElement.classList.toggle("back", back);
+  if (byHand) return moveByHand(change, back); // in film.js
   const transition = document.startViewTransition(change);
   transition.ready
     .then(() => {
@@ -198,10 +199,9 @@ function whenKeyboardCloses(run) {
   view.addEventListener("resize", check);
 }
 
-// Older browsers just scroll, and so does Safari, where the page crashed in the middle of the movement.
-// Every browser on an iPhone is Safari inside, and they all say Apple here.
-const safari = navigator.vendor.startsWith("Apple");
-const filmMoves = () => Boolean(document.startViewTransition) && !safari && !calm.matches;
+// Every browser on an iPhone is Safari inside, and they all say Apple here
+const byHand = !document.startViewTransition || navigator.vendor.startsWith("Apple");
+const filmMoves = () => !calm.matches;
 
 function changeTickets(update) {
   const moves = filmMoves();
