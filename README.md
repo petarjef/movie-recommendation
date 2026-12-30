@@ -24,6 +24,8 @@ To check it, I looked at movies that belong to a series. On average 91% of the o
 
 The website only reads the lists that `model.py` saved, so it runs on GitHub Pages without a server. Search for a movie and the similar ones come out as cinema tickets. Each ticket says why the movie was picked, for example the same director or shared themes. Click a ticket to read what the movie is about and watch the trailer, and from there you can look for movies similar to that one.
 
+You can also type the Serbian title, in Latin or Cyrillic, so "dina" finds Dune. These titles come from Wikidata, which has them for about 4,200 of the movies, mostly the better known ones.
+
 Click the cash register to use your Letterboxd account. Letterboxd lets you download your data as a ZIP file, and the website reads the ratings from it. A movie gets points when it is on the list of something you rated high, and loses points when it is on the list of something you rated low. Movies you have already watched are left out, and you can choose a genre. The file is read in your browser and isn't sent anywhere.
 
 The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector, the cash register and the staff door have sounds, which are computed in the browser with JavaScript.

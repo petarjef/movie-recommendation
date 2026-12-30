@@ -76,7 +76,7 @@ def test_export(tmp_path):
     assert d["demo"] is True
     assert len(d["movies"]) == len(MOVIES)
     dune = d["movies"][find("Dune", 2021)]
-    assert set(dune) == {"i", "t", "o", "y", "r", "p", "g", "d", "a", "k", "v", "s"}
+    assert set(dune) == {"i", "t", "o", "l", "y", "r", "p", "g", "d", "a", "k", "v", "s"}
     assert dune["i"] == 1
     assert dune["d"] == ["Denis Villeneuve"]
     assert dune["g"] == ["Science Fiction", "Adventure"]
@@ -137,3 +137,10 @@ def test_dead_trailers_are_skipped(tmp_path):
     movies = [{**MOVIES[0], "trailers": both}, *MOVIES[1:]]
     export(movies, recommend(movies), tmp_path / "data.json", dead={"private"})
     assert json.loads((tmp_path / "data.json").read_text(encoding="utf-8"))["movies"][0]["v"] == "works"
+
+
+def test_export_adds_the_serbian_titles(tmp_path):
+    movies = [{"id": 438631, "title": "Dune"}, {"id": 2, "title": "Unknown"}]
+    export(movies, [[], []], tmp_path / "data.json", serbian={"438631": ["Dina"]})
+    out = json.loads((tmp_path / "data.json").read_text(encoding="utf-8"))["movies"]
+    assert [m["l"] for m in out] == [["Dina"], []]

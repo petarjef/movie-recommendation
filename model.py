@@ -24,6 +24,7 @@ from sklearn.preprocessing import normalize
 
 FOLDER = Path(__file__).resolve().parent
 DEAD_TRAILERS = FOLDER / "dead_trailers.json"  # made by check_trailers.py
+SERBIAN_TITLES = FOLDER / "serbian_titles.json"  # made by serbian_titles.py
 
 WEIGHTS = {"keywords": 1.0, "themes": 0.7, "genres": 0.5, "plot": 0.5, "directors": 0.12, "actors": 0.25, "year": 0.1}
 CUTOFF = 0.255  # how similar a movie has to be to get on the list
@@ -170,7 +171,8 @@ def pick_trailer(trailers, dead=()):
     return min(trailers, key=order)["key"] if trailers else None
 
 
-def export(movies, recommendations, path, demo=False, dead=()):
+def export(movies, recommendations, path, demo=False, dead=(), serbian=None):
+    serbian = serbian or {}
     out = []
     for i, m in enumerate(movies):
         original = m.get("original")
@@ -179,6 +181,7 @@ def export(movies, recommendations, path, demo=False, dead=()):
                 "i": m["id"],  # for the link to Letterboxd
                 "t": m["title"],
                 "o": original if original != m["title"] else None,
+                "l": serbian.get(str(m["id"]), []),  # Serbian titles, only for the search
                 "y": m.get("year"),
                 "r": round(m.get("rating") or 0, 1),
                 "p": m.get("poster"),
@@ -207,7 +210,8 @@ def main(args):
     movies = load(source)
     recommendations = recommend(movies)
     dead = set(json.loads(DEAD_TRAILERS.read_text(encoding="utf-8"))) if DEAD_TRAILERS.exists() else set()
-    export(movies, recommendations, FOLDER / "docs" / "data.json", demo="sample" in source.name, dead=dead)
+    serbian = json.loads(SERBIAN_TITLES.read_text(encoding="utf-8")) if SERBIAN_TITLES.exists() else {}
+    export(movies, recommendations, FOLDER / "docs" / "data.json", demo="sample" in source.name, dead=dead, serbian=serbian)
     lengths = [len(r) for r in recommendations]
     print(f"Movies written to docs/data.json: {len(movies)}")
     print(f"Recommendations per movie: {np.median(lengths):.0f} in the middle, {max(lengths)} at most")
