@@ -26,11 +26,11 @@ The website only reads those saved lists, so it runs on GitHub Pages without a s
 
 Click the cash register to use your Letterboxd account. Letterboxd lets you download your data as a ZIP file, and the website reads the ratings from it. A movie gets points when it is on the list of something you rated high, and loses points when it is on the list of something you rated low. Movies you have already watched are left out, and you can choose a genre. The file is read in your browser and isn't sent anywhere.
 
-The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector and the cash register have sounds, which are computed in the browser with JavaScript.
+The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector, the cash register and the staff door have sounds, which are computed in the browser with JavaScript.
 
 ## Statistics
 
-The website counts visits and the movies people look for, and I see the numbers on a page with a password. A small server on Cloudflare keeps them, and the website works the same without it. There are no cookies and no IP addresses are saved. The movies from a Letterboxd file aren't sent, only that somebody used one. How to set it up is in [stats/README.md](stats/README.md).
+The website counts visits and the movies people look for, and I see the numbers on a page with a password, behind the STAFF ONLY door. A small server on Cloudflare keeps them, and the website works the same without it. There are no cookies and no IP addresses are saved. The movies from a Letterboxd file aren't sent, only that somebody used one. How to set it up is in [stats/README.md](stats/README.md).
 
 ---
 

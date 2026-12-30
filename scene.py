@@ -27,6 +27,9 @@ REGISTER = (0.84, 0.85)  # width and height of the cash register, which can be c
 PLACEMENT = {"wide": {"popcorn": -2.85, "projector": (4.25, 1.0)}, "tall": {"popcorn": -2.2, "projector": (1.24, 0.85)}}
 # the lit board: (height of its center, width, height)
 MARQUEE = {"wide": (3.48, 4.5, 0.74), "tall": (3.52, 4.8, 0.86)}
+# the door for the staff, which can be clicked on the site: (x, y of its front, bottom, width, height).
+# On a phone there is no room next to the counter, so it is a low door in the counter.
+DOOR = {"wide": (6.6, 2.12, 0.03, 1.12, 2.16), "tall": (1.86, 0.0, 0.215, 1.2, 0.82)}
 
 
 # ---------- materials ----------
@@ -302,12 +305,14 @@ def floor(p):
                 -0.06, 0.0, p["floor_black" if (i + j) % 2 else "floor_white"], 0.004))
 
 
-def wall(p):
+def wall(p, door_x=None):
     block(-12, 12, 2.3, 2.5, -0.1, 16, p["wall"], 0)
     block(-12, 12, 2.24, 2.3, 0.0, 1.5, p["wall_dark"])
     block(-12, 12, 2.2, 2.3, 1.5, 1.56, p["brass"])
     for i in range(-9, 10):  # brass strips on the wall
         x = i * 1.25 + 0.62
+        if door_x and abs(x - door_x) < 0.7:
+            continue
         for dx in (-0.045, 0, 0.045):
             tube([(x + dx, 2.29, 1.58), (x + dx, 2.29, 15)], 0.009, p["brass"])
 
@@ -543,6 +548,57 @@ def cash_register(x, p):
     into_group("screen", (x, y - 0.12, z), screen).rotation_euler.z = math.radians(8)
 
 
+def door_leaf(place, sign_z, sign_height, lines, p):
+    """The part of a door that opens: wood with a brass edge, a sign and a knob. The hinges are on the left."""
+    x, y, z, w, h = place
+    k = w / 2
+    block(x - k, x + k, y, y + 0.05, z, z + h, p["walnut"], 0.01)
+    edge = 0.045
+    tube([(x + a * (k - edge), y, z + b) for a, b in ((-1, edge), (1, edge), (1, h - edge), (-1, h - edge))], 0.012, p["brass"], True)
+    sign_width = w * 0.8
+    block(x - sign_width / 2 - 0.025, x + sign_width / 2 + 0.025, y - 0.02, y, sign_z - sign_height / 2 - 0.025, sign_z + sign_height / 2 + 0.025, p["brass"], 0.012)
+    block(x - sign_width / 2, x + sign_width / 2, y - 0.03, y, sign_z - sign_height / 2, sign_z + sign_height / 2, p["cream"], 0.01)
+    row = sign_height / len(lines)
+    for i, line in enumerate(lines):
+        add_text(line, x, y - 0.035, sign_z + ((len(lines) - 1) / 2 - i) * row * 0.94, row * 1.02, p["cherry"], sign_width * 0.9, 0.004)
+
+
+def staff_door(place, p):
+    """A door in the wall with a lit window above it, in the shape of the ticket window."""
+    x, y, z, w, h = place
+    k, top = w / 2, z + h
+    door_leaf(place, z + 1.5, 0.62, ("STAFF", "ONLY"), p)
+    block(x - k + 0.09, x + k - 0.09, y - 0.01, y, z + 0.1, z + 0.34, p["brass"], 0.006)  # kick plate
+    block(x - k + 0.14, x + k - 0.14, y - 0.012, y, z + 0.46, z + 0.98, p["walnut"], 0.012)
+    tube([(x + a * (k - 0.14), y - 0.008, b) for a, b in ((-1, z + 0.46), (1, z + 0.46), (1, z + 0.98), (-1, z + 0.98))], 0.007, p["brass"], True)
+    add_object(ball_mesh("knob", 0.045, p["brass"]), (x + k - 0.12, y - 0.06, z + 1.08))
+    cone(x + k - 0.12, y, z + 1.08, 0.05, 0.05, 0.02, [p["brass"]], 24, rot=(math.pi / 2, 0, 0))
+
+    r = k + 0.05
+    for dr, thick in ((0, 0.042), (0.09, 0.02)):
+        points = [(x - r - dr, y - 0.02, 0)] + arc(x, y - 0.02, top + 0.06, r + dr, math.pi, 0, 40) + [(x + r + dr, y - 0.02, 0)]
+        tube(points, thick, p["brass"])
+    tube([(x - r, y - 0.02, top + 0.04), (x + r, y - 0.02, top + 0.04)], 0.035, p["brass"])
+    fan = arc(x, y + 0.03, top + 0.06, r, 0, math.pi, 40)
+    add_object(make_mesh("fan", fan, [tuple(range(len(fan)))], [mat("fan", (1.0, 0.5, 0.16), glow=1.1)]), (0, 0, 0))
+    for i in range(1, 6):
+        u = i * math.pi / 6
+        tube([(x + 0.14 * math.cos(u), y, top + 0.06 + 0.14 * math.sin(u)), (x + r * math.cos(u), y, top + 0.06 + r * math.sin(u))], 0.01, p["brass"])
+    tube(arc(x, y, top + 0.06, 0.14, 0, math.pi, 16), 0.012, p["brass"])
+    add_light((x - 0.1, y - 1.3, top + 0.9), 34, (1.0, 0.8, 0.55), 0.4, (math.radians(38), 0, 0))
+
+
+def counter_door(place, p):
+    """A low door in the front of the counter."""
+    x, y, z, w, h = place
+    k = w / 2 + 0.03
+    block(x - k, x + k, y + 0.02, y + 0.1, z - 0.02, z + h + 0.02, p["black"], 0)
+    door_leaf(place, z + h * 0.53, 0.4, ("STAFF", "ONLY"), p)
+    for sx in (-1, 1):
+        block(x + sx * k - 0.025, x + sx * k + 0.025, y - 0.015, y + 0.1, z - 0.02, z + h + 0.02, p["brass"], 0.01)
+    add_object(ball_mesh("knob", 0.035, p["brass"]), (x + w / 2 - 0.06, y - 0.05, z + h * 0.53))
+
+
 def wall_lamp(x, z, p):
     """A wall lamp that throws light up and down."""
     block(x - 0.05, x + 0.05, 2.22, 2.3, z - 0.3, z + 0.3, p["brass"], 0.02)
@@ -630,8 +686,9 @@ def build_scene(tall, p):
     rng = random.Random(7)
     meshes = [ball_mesh(f"k{i}", 0.045, p["popcorn" if i % 2 else "popcorn2"], 0.5, i) for i in range(8)]
     width = 6.5 if tall else 10.0
+    door = DOOR["tall" if tall else "wide"]
     floor(p)
-    wall(p)
+    wall(p, None if tall else door[0])
     sunburst(3.55, p)
     counter(width, p)
     ticket_booth(p)
@@ -655,6 +712,7 @@ def build_scene(tall, p):
     if tall:
         popcorn_bucket(-3.04, 0.2, 0.17, 0.36, p, meshes, rng)
         cup(3.03, 0.2, 0.12, 0.36, p)
+        counter_door(door, p)
         curtain(-5.2, -3.45, p)
         curtain(3.45, 5.2, p)
     else:
@@ -666,7 +724,8 @@ def build_scene(tall, p):
         poster(-4.52, 3.32, "la-la-land", p)
         poster(4.52, 3.32, "se7en", p)
         curtain(-11, -5.35, p)
-        curtain(5.35, 11, p)
+        staff_door(door, p)
+        curtain(7.5, 11, p)  # further right than on the left, to make room for the door
 
     # lights: a warm main one from the side (soft shadows), a cold one from the other, a gentle one from above
     add_light((-6, -5, 6.5), 420, (1.0, 0.82, 0.62), 2.2, (math.radians(52), 0, math.radians(-48)))
@@ -770,14 +829,16 @@ def set_up(name, res, visible_width, center_z):
 
 def make(name, res, visible_width, center_z):
     scene, camera, path = set_up(name, res, visible_width, center_z)
-    # where the search field and the cash register are, in percent, for docs/style.css
+    # where the search field, the cash register and the door are, in percent, for docs/style.css
     z, board_width, board_height = MARQUEE[name]
-    for label, half, y, top, bottom in (
-        ("BOARD", board_width / 2, 0.2, z + board_height / 2, z - board_height / 2),
-        ("REGISTER", REGISTER[0] / 2, -0.04, COUNTER_TOP + REGISTER[1], COUNTER_TOP),
+    door_x, door_y, door_z, door_width, door_height = DOOR[name]
+    for label, x, half, y, top, bottom in (
+        ("BOARD", 0, board_width / 2, 0.2, z + board_height / 2, z - board_height / 2),
+        ("REGISTER", 0, REGISTER[0] / 2, -0.04, COUNTER_TOP + REGISTER[1], COUNTER_TOP),
+        ("DOOR", door_x, door_width / 2, door_y, door_z + door_height, door_z),
     ):
-        a = world_to_camera_view(scene, camera, Vector((-half, y, top)))
-        b = world_to_camera_view(scene, camera, Vector((half, y, bottom)))
+        a = world_to_camera_view(scene, camera, Vector((x - half, y, top)))
+        b = world_to_camera_view(scene, camera, Vector((x + half, y, bottom)))
         place = {"left": round(a.x * 100, 2), "top": round((1 - a.y) * 100, 2),
                  "width": round((b.x - a.x) * 100, 2), "height": round((a.y - b.y) * 100, 2)}
         print(label, name, json.dumps(place), flush=True)

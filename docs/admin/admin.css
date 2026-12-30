@@ -17,6 +17,8 @@ button, a { font: inherit; }
 #login button { padding: 12px; background: var(--red); color: #fff; border: 0; border-radius: 8px; font-weight: bold; cursor: pointer; }
 #login button:hover { background: #ad1c33; }
 #login button:disabled { opacity: 0.6; cursor: default; }
+#login a { justify-self: center; color: var(--ink); text-underline-offset: 3px; }
+#login a:hover { color: var(--red); }
 #login [role="alert"] { color: var(--red); font-weight: bold; }
 
 #report { padding-top: 28px; padding-bottom: 48px; }
