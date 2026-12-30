@@ -32,6 +32,19 @@ function closeSuggestions() {
   query.setAttribute("aria-expanded", "false");
 }
 
+// Runs as soon as the finger is lifted. On an iPhone the keyboard closes first, and the click never comes.
+function onTouch(element, run) {
+  let start;
+  element.addEventListener("touchstart", (e) => (start = e.touches.length === 1 ? e.touches[0] : null), { passive: true });
+  element.addEventListener("touchend", (e) => {
+    const end = e.changedTouches[0];
+    const moved = !start || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10;
+    if (moved || !e.cancelable) return; // the finger was scrolling the list
+    e.preventDefault(); // no click after this, it would land on what is under the list
+    run();
+  });
+}
+
 function suggest() {
   found = search(movies, query.value);
   active = -1;
@@ -40,9 +53,9 @@ function suggest() {
       const li = el("li");
       li.setAttribute("role", "option");
       li.append(el("span", "", movies[i].t), el("span", "", movies[i].y ?? ""));
-      // pointerdown, so the click arrives before the field loses focus
-      li.addEventListener("pointerdown", (e) => e.preventDefault());
+      li.addEventListener("mousedown", (e) => e.preventDefault()); // or the field loses focus and the list closes before the click
       li.addEventListener("click", () => show(i));
+      onTouch(li, () => show(i));
       return li;
     })
   );
@@ -169,6 +182,22 @@ function moveFilm(change, back = false) {
     .catch(() => {}); // the browser skips the movement when the page is hidden
 }
 
+// Runs when the keyboard of a phone has closed. Before that the page is half covered, so on Android the
+// film started over an empty screen.
+function whenKeyboardCloses(run) {
+  const view = window.visualViewport; // the part of the page above the keyboard
+  const covered = () => view && document.documentElement.clientHeight - view.height * view.scale > 120; // more than the address bar
+  if (!covered()) return run();
+  const done = () => {
+    view.removeEventListener("resize", check);
+    clearTimeout(timer);
+    requestAnimationFrame(() => requestAnimationFrame(run)); // the whole page is drawn once first
+  };
+  const check = () => covered() || done();
+  const timer = setTimeout(done, 700); // in case it stays open
+  view.addEventListener("resize", check);
+}
+
 // Older browsers just scroll, and so does Safari, where the page crashed in the middle of the movement.
 // Every browser on an iPhone is Safari inside, and they all say Apple here.
 const safari = navigator.vendor.startsWith("Apple");
@@ -211,7 +240,8 @@ function show(i) {
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
   showNotice(m.s.length ? "" : "Not enough data for this movie.");
-  showList(`${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`, m.s.map((j) => [j, reasons(m, movies[j])]));
+  const text = `${m.s.length} movies like ${m.t}${m.y ? ` (${m.y})` : ""}`;
+  whenKeyboardCloses(() => showList(text, m.s.map((j) => [j, reasons(m, movies[j])])));
 }
 
 query.addEventListener("input", () => {

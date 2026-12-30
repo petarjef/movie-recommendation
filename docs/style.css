@@ -9,7 +9,11 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 
+/* the browser shows this where the page isn't drawn yet, for example when the keyboard of a phone closes; without it that is white */
+html { background: var(--dark); color-scheme: dark; }
+
 body {
+  color-scheme: light; /* the fields and buttons stay as they are */
   background: var(--dark);
   color: var(--cream);
   font-family: "Trebuchet MS", system-ui, sans-serif;
@@ -132,7 +136,7 @@ body:has(#tickets li) .lobby::after {
   background: #140d0b; border: 2px solid var(--gold); border-radius: 0 0 12px 12px;
 }
 #suggestions li {
-  padding: 11px 16px; cursor: pointer;
+  padding: 11px 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   display: flex; justify-content: space-between; gap: 12px;
 }
 #suggestions li span:last-child { color: #b9a67c; }
