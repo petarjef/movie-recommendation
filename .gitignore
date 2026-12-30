@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 movies.json.gz
 movies_cache.jsonl
+.wrangler/
+.dev.vars

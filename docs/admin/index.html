@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Box office report</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎟️</text></svg>">
+  <!-- raise ?v= after changing a css or js file, the same as on the main page -->
+  <link rel="stylesheet" href="../style.css?v=16">
+  <link rel="stylesheet" href="admin.css?v=16">
+</head>
+<body>
+  <form id="login" hidden>
+    <h1>Staff only</h1>
+    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Log in</button>
+    <p role="alert" hidden></p>
+  </form>
+
+  <main id="report" hidden>
+    <header>
+      <h1>Box office report</h1>
+      <a href="../">Open the website</a>
+      <button id="logout" type="button">Log out</button>
+    </header>
+    <fieldset id="period">
+      <legend class="visually-hidden">Period</legend>
+      <label><input type="radio" name="days" value="1">Today</label>
+      <label><input type="radio" name="days" value="7" checked>7 days</label>
+      <label><input type="radio" name="days" value="30">30 days</label>
+      <label><input type="radio" name="days" value="0">All time</label>
+    </fieldset>
+    <p id="problem" role="alert" hidden></p>
+
+    <div id="numbers">
+      <dl id="totals"></dl>
+      <section id="visits" hidden>
+        <h2></h2>
+        <div id="chart" aria-hidden="true"></div>
+        <details>
+          <summary>Show as a table</summary>
+          <table></table>
+        </details>
+      </section>
+      <div id="lists"></div>
+    </div>
+    <p class="small">Unique visitors are counted for each day, so somebody who comes on two days counts twice. Visits from this browser aren't counted.</p>
+  </main>
+
+  <script src="../visits.js?v=16"></script>
+  <script src="report.js?v=16"></script>
+  <script src="admin.js?v=16"></script>
+</body>
+</html>

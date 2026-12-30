@@ -50,6 +50,7 @@
       await loaded;
       if (!movies.length) throw new Error("Movies couldn't load. Please refresh the page.");
       use(read);
+      window.record?.("letterboxd");
     } catch (error) {
       return setProblem(error.message);
     }
@@ -85,6 +86,7 @@
   genre.addEventListener("change", showMine);
   document.getElementById("mine").addEventListener("click", () => {
     genre.value = "";
+    window.record?.("letterboxd");
     showMine();
   });
   document.getElementById("forget").addEventListener("click", () => {

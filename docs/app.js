@@ -89,6 +89,7 @@ function link(text, url) {
 // The window with more about one movie, and a button that finds movies similar to it
 function openAbout(i) {
   const m = movies[i];
+  window.record?.("open", { movie: m.i });
   const title = el("h3", "title", m.t);
   title.id = "about-title";
   const plot = el("p", "plot", "Loading…");
@@ -203,6 +204,7 @@ function showList(text, list, withGenres = false) {
 
 function show(i) {
   const m = movies[i];
+  window.record?.("search", { movie: m.i });
   query.value = m.t;
   query.blur(); // hides the keyboard on a phone
   closeSuggestions();
@@ -235,6 +237,7 @@ form.addEventListener("submit", (e) => {
   if (!movies.length || !query.value.trim()) return;
   const choice = search(movies, query.value)[Math.max(active, 0)];
   if (choice !== undefined) return show(choice);
+  window.record?.("missing", { text: query.value });
   closeSuggestions();
   tickets.replaceChildren();
   bar.hidden = true;
@@ -252,3 +255,5 @@ const loaded = fetch("data.json", { cache: "no-cache" }) // always asks for the 
     if (query.value) suggest();
   })
   .catch(() => showNotice("Movies couldn't load. Please refresh the page."));
+
+window.recordVisit?.();

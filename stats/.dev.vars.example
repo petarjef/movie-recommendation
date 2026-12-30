@@ -1,0 +1,3 @@
+# for trying it out on your computer, copy this file to .dev.vars
+ADMIN_PASSWORD="only-for-localhost"
+SITE="http://localhost:8000"

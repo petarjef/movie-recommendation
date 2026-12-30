@@ -28,6 +28,10 @@ Click the cash register to use your Letterboxd account. Letterboxd lets you down
 
 The cinema in the background is a 3D scene made in Blender with Python. The popcorn, the projector and the cash register have sounds, which are computed in the browser with JavaScript.
 
+## Statistics
+
+The website counts visits and the movies people look for, and I see the numbers on a page with a password. A small server on Cloudflare keeps them, and the website works the same without it. There are no cookies and no IP addresses are saved. The movies from a Letterboxd file aren't sent, only that somebody used one. How to set it up is in [stats/README.md](stats/README.md).
+
 ---
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. It is not affiliated with Letterboxd.
