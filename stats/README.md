@@ -6,17 +6,19 @@ Counts visits and searches on the website. The numbers are on the [admin page](h
 
 ## What is counted
 
-- **Visits**: every time the website is opened. Refreshing isn't a new visit.
+One person counts once a day for each thing, so clicking the same movie ten times doesn't change the numbers.
+
+- **Visits**: every time the website is opened. Refreshing or coming back within 30 minutes isn't a new visit.
 - **Unique visitors**: different people on one day. Somebody who comes on two days counts twice.
-- **Searches**: every movie somebody got similar movies for, also from the "Find similar movies" button.
+- **Searches**: movies somebody got similar movies for, also from the "Find similar movies" button.
 - **Most opened**: tickets that were clicked.
 - **Not found**: what people typed and pressed Enter, but it isn't on the list.
-- **Letterboxd used**: how many times somebody got movies from their ratings. The ratings aren't sent.
+- **Letterboxd used**: people who got movies from their ratings. The ratings aren't sent.
 - The website they came from, the country, and if it was a phone or a computer.
 
 A day starts at midnight in Belgrade. Known bots are left out, and so is every browser where the admin has logged in.
 
-To count unique visitors, the server makes a hash of the IP address, the browser and a random salt. The salt and the hashes are deleted with the first visit of the next day. The IP address itself is never saved.
+To know who was already counted, the server makes a hash of the IP address, the browser, what they did and a random salt. The salt and the hashes are deleted with the first message of the next day. The IP address itself is never saved. The same person on a phone and a computer counts as two, and two people with the same browser on the same Wi-Fi can count as one.
 
 ## Setting it up
 

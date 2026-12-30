@@ -2,6 +2,7 @@
 // Runs on Cloudflare Workers, and the numbers are in a D1 database (schema.sql).
 const ZONE = "Europe/Belgrade"; // a new day starts at midnight here
 const DAY = 24 * 60 * 60 * 1000;
+const PAUSE = 30 * 60 * 1000; // coming back sooner is still the same visit
 const LOGIN_DAYS = 30;
 const PER_DAY = ["visit", "unique", "search", "letterboxd"];
 const LISTS = ["search", "open", "missing", "referrer", "country", "device"];
@@ -37,16 +38,33 @@ function thingsToCount({ kind, movie, text, from }, request) {
   return kind === "letterboxd" ? [["letterboxd", ""]] : [];
 }
 
-// Is this the first visit of this person today?
-async function isUnique(db, day, request) {
+// The salt of today. The first message of a day makes it, and deletes everything about yesterday's visitors.
+async function todaysSalt(db, day) {
+  const read = () => db.prepare("SELECT salt FROM salts WHERE day = ?").bind(day).first();
+  const saved = await read();
+  if (saved) return saved.salt;
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO salts VALUES (?, ?)").bind(day, random()),
     db.prepare("DELETE FROM salts WHERE day < ?").bind(day),
-    db.prepare("DELETE FROM visitors WHERE day < ?").bind(day),
+    db.prepare("DELETE FROM seen WHERE day < ?").bind(day),
   ]);
-  const { salt } = await db.prepare("SELECT salt FROM salts WHERE day = ?").bind(day).first();
-  const visitor = await hash(salt, address(request), agent(request));
-  return Boolean(await db.prepare("INSERT OR IGNORE INTO visitors VALUES (?, ?) RETURNING day").bind(day, visitor).first());
+  return (await read()).salt;
+}
+
+// Everything counts once a day for each person. Only visits can count again, after a pause.
+// Returns how it counts: "first", "again" or undefined when it doesn't.
+async function isCounted(db, day, [kind, name], request) {
+  const now = Date.now();
+  const salt = await todaysSalt(db, day);
+  const who = (...what) => hash(salt, address(request), agent(request), ...what);
+  const visit = await who("visit", "");
+  const [last, added] = await db.batch([
+    db.prepare("SELECT time FROM seen WHERE day = ? AND who = ?").bind(day, visit),
+    db.prepare("INSERT OR IGNORE INTO seen VALUES (?, ?, ?) RETURNING day").bind(day, await who(kind, name), now),
+    db.prepare("UPDATE seen SET time = ? WHERE day = ? AND who = ?").bind(now, day, visit), // still here
+  ]);
+  if (added.results.length) return "first";
+  return kind === "visit" && now - last.results[0].time >= PAUSE ? "again" : undefined;
 }
 
 async function count(request, env) {
@@ -65,7 +83,9 @@ async function count(request, env) {
   if (!things.length) return 400;
 
   const day = dayOf(Date.now());
-  if (things[0][0] === "visit" && (await isUnique(env.DB, day, request))) things.push(["unique", ""]);
+  const counted = await isCounted(env.DB, day, things[0], request);
+  if (!counted) return 204;
+  if (things[0][0] === "visit" && counted === "first") things.push(["unique", ""]);
   const add = env.DB.prepare("INSERT INTO counts VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1");
   await env.DB.batch(things.map(([kind, name]) => add.bind(kind, day, name)));
   return 204;

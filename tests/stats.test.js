@@ -48,19 +48,68 @@ const total = (stats, kind) => stats.days.filter((d) => d.kind === kind).reduce(
 test("counts visits and unique visitors", async () => {
   const { send, stats } = setup();
   await send({ kind: "visit", from: "" });
-  await send({ kind: "visit", from: "www.google.com" });
+  await send({ kind: "visit", from: "www.google.com" }, { ip: "3.3.3.3" });
   await send({ kind: "visit", from: "google.com" }, { ip: "2.2.2.2", agent: PHONE });
   const found = await stats();
   assert.strictEqual(total(found, "visit"), 3);
-  assert.strictEqual(total(found, "unique"), 2);
+  assert.strictEqual(total(found, "unique"), 3);
   assert.deepStrictEqual(found.lists.referrer, [{ name: "google.com", n: 2 }, { name: "", n: 1 }]);
   assert.deepStrictEqual(found.lists.device, [{ name: "Computer", n: 2 }, { name: "Phone", n: 1 }]);
+});
+
+test("coming back within half an hour is the same visit", async (t) => {
+  const at = (time) => t.mock.timers.setTime(Date.parse(`2026-12-30T${time}:00Z`));
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const { send, stats } = setup();
+  const visits = async () => [total(await stats(), "visit"), total(await stats(), "unique")];
+  for (const time of ["10:00", "10:03", "10:32", "11:01"]) {
+    at(time);
+    await send({ kind: "visit", from: "google.com" });
+  }
+  assert.deepStrictEqual(await visits(), [1, 1]);
+  assert.deepStrictEqual((await stats()).lists.referrer, [{ name: "google.com", n: 1 }]);
+
+  at("11:20"); // still here, so the half an hour starts again
+  await send({ kind: "search", movie: 78 });
+  at("11:49");
+  await send({ kind: "visit" });
+  assert.deepStrictEqual(await visits(), [1, 1]);
+
+  at("12:19");
+  await send({ kind: "visit" });
+  assert.deepStrictEqual(await visits(), [2, 1]);
+});
+
+test("one person counts once a day for each movie", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-30T12:00:00Z") });
+  const { send, stats } = setup();
+  const clickAround = async (options) => {
+    for (let i = 0; i < 20; i++) {
+      await send({ kind: "search", movie: 438631 }, options);
+      await send({ kind: "open", movie: 438631 }, options);
+      await send({ kind: "missing", text: "some movie" }, options);
+      await send({ kind: "letterboxd" }, options);
+    }
+    await send({ kind: "search", movie: 78 }, options);
+  };
+  await clickAround();
+  const found = await stats();
+  assert.deepStrictEqual(found.lists.search, [{ name: "438631", n: 1 }, { name: "78", n: 1 }]);
+  assert.deepStrictEqual(found.lists.open, [{ name: "438631", n: 1 }]);
+  assert.deepStrictEqual(found.lists.missing, [{ name: "some movie", n: 1 }]);
+  assert.strictEqual(total(found, "letterboxd"), 1);
+
+  await clickAround({ ip: "2.2.2.2" });
+  assert.deepStrictEqual((await stats()).lists.search, [{ name: "438631", n: 2 }, { name: "78", n: 2 }]);
+  t.mock.timers.setTime(Date.parse("2026-12-31T12:00:00Z"));
+  await clickAround();
+  assert.deepStrictEqual((await stats()).lists.search, [{ name: "438631", n: 3 }, { name: "78", n: 3 }]);
 });
 
 test("counts countries, and codes that aren't countries as unknown", async () => {
   const { env, stats } = setup();
   for (const country of ["RS", "XX", "T1", undefined]) {
-    const headers = { Origin: SITE, "User-Agent": COMPUTER };
+    const headers = { Origin: SITE, "User-Agent": COMPUTER, "CF-Connecting-IP": "10.0.0." + country };
     const request = new Request("https://stats.test/event", { method: "POST", headers, body: '{"kind":"visit"}' });
     await worker.fetch(Object.assign(request, { cf: { country } }), env);
   }
@@ -69,7 +118,7 @@ test("counts countries, and codes that aren't countries as unknown", async () =>
 
 test("sorts movies by how often they were looked for", async () => {
   const { send, stats } = setup();
-  for (const movie of [78, 157336, 157336]) await send({ kind: "search", movie });
+  for (const [ip, movie] of [["1.1.1.1", 78], ["1.1.1.1", 157336], ["2.2.2.2", 157336]]) await send({ kind: "search", movie }, { ip });
   await send({ kind: "open", movie: 78 });
   await send({ kind: "letterboxd" });
   const found = await stats();
@@ -82,7 +131,7 @@ test("sorts movies by how often they were looked for", async () => {
 test("the same missing movie is counted together", async () => {
   const { send, stats } = setup();
   await send({ kind: "missing", text: "  Some   Movie " });
-  await send({ kind: "missing", text: "some movie" });
+  await send({ kind: "missing", text: "some movie" }, { ip: "2.2.2.2" });
   await send({ kind: "missing", text: "x".repeat(500) });
   await send({ kind: "missing", text: "   " });
   assert.deepStrictEqual((await stats()).lists.missing, [{ name: "some movie", n: 2 }, { name: "x".repeat(60), n: 1 }]);
@@ -116,9 +165,9 @@ test("nothing about a visitor is left the next day", async (t) => {
   t.mock.timers.setTime(Date.parse("2026-12-31T12:00:00Z"));
   await send({ kind: "visit" });
   assert.deepStrictEqual(env.DB.rows("salts").map((r) => r.day), ["2026-12-31"]);
-  assert.deepStrictEqual(env.DB.rows("visitors").map((r) => r.day), ["2026-12-31"]);
+  assert.deepStrictEqual(env.DB.rows("seen").map((r) => r.day), ["2026-12-31"]);
   assert.notStrictEqual(env.DB.rows("salts")[0].salt, salt);
-  assert.ok(!JSON.stringify(["counts", "visitors", "salts"].map(env.DB.rows)).includes("1.1.1.1"));
+  assert.ok(!JSON.stringify(["counts", "seen", "salts"].map(env.DB.rows)).includes("1.1.1.1"));
   assert.strictEqual(total(await stats(7), "unique"), 2); // the same person on two days
 });
 
