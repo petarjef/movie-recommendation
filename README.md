@@ -30,7 +30,23 @@ The cinema in the background is a 3D scene made in Blender with Python. The popc
 
 ## Statistics
 
-The website counts visits and the movies people look for, and I see the numbers on a page with a password, behind the STAFF ONLY door. A small server on Cloudflare keeps them, and the website works the same without it. There are no cookies and no IP addresses are saved. The movies from a Letterboxd file aren't sent, only that somebody used one. How to set it up is in [stats/README.md](stats/README.md).
+The website counts visits and the movies people look for, and I see the numbers on a page with a password, behind the STAFF ONLY door. A small server on Cloudflare keeps them, and the website works the same without it. How to set it up is in [stats/README.md](stats/README.md).
+
+## Privacy
+
+The website has no accounts, cookies or ads.
+
+I keep totals for each day, with no time limit: visits, visitors, movies people looked for or opened, and how many people used a Letterboxd file. I also count the website they came from, the country, and if it was a phone or a computer. If you press Enter on a title that isn't on the list, what you typed is saved too, so please don't type anything personal.
+
+IP addresses aren't saved. To count a person only once a day, the server turns the IP address, the browser and a random number into a code, and deletes it when the first visitor of the next day comes.
+
+Your Letterboxd movies and ratings stay in your browser until you click "Forget my movies".
+
+GitHub (the website), TMDB (posters) and Cloudflare (statistics) see your IP address when your browser contacts them.
+
+## Issues
+
+For issues, contact petarjeftic14@gmail.com.
 
 ---
 
