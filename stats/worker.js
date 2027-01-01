@@ -4,9 +4,9 @@ const ZONE = "Europe/Belgrade"; // a new day starts at midnight here
 const DAY = 24 * 60 * 60 * 1000;
 const PAUSE = 30 * 60 * 1000; // coming back sooner is still the same visit
 const LOGIN_DAYS = 30;
-const PER_DAY = ["visit", "unique", "search", "letterboxd"];
+const PER_DAY = ["visit", "unique", "search", "open", "missing", "letterboxd"];
 const LISTS = ["search", "open", "missing", "referrer", "country", "device"];
-const LIST_LENGTH = 10;
+const LIST_LENGTH = 500; // the admin page shows the first ten, and the rest after a click
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|python/i;
 
 const dayOf = (time) => new Intl.DateTimeFormat("sv-SE", { timeZone: ZONE }).format(time); // 2026-12-30
@@ -114,26 +114,38 @@ async function logout(request, env) {
   return 204;
 }
 
+// The first and the last day that somebody asked for: ?day=2026-12-30 is only that day,
 // ?days=7 are the last 7 days with today, and 0 is everything
+function periodOf(params, today) {
+  const day = params.get("day");
+  if (day !== null) return /^\d{4}-\d\d-\d\d$/.test(day) && Date.parse(day) ? [day, day] : undefined;
+  const days = Math.min(Number(params.get("days")) || 0, 10000);
+  return [days > 0 ? dayOf(Date.parse(today) - (days - 1) * DAY) : "", today];
+}
+
 async function stats(request, env) {
   const session = env.DB.prepare("SELECT expires FROM sessions WHERE token = ? AND expires > ?");
   if (!(await session.bind(await savedToken(bearer(request), env), Date.now()).first())) return 401;
 
-  const to = dayOf(Date.now());
-  const period = Math.min(Number(new URL(request.url).searchParams.get("days")) || 0, 10000);
-  const from = period > 0 ? dayOf(Date.parse(to) - (period - 1) * DAY) : "";
+  const today = dayOf(Date.now());
+  const period = periodOf(new URL(request.url).searchParams, today);
+  if (!period) return 400;
   const places = PER_DAY.map(() => "?").join(", ");
-  const [days, ...lists] = await env.DB.batch([
-    env.DB.prepare(`SELECT day, kind, SUM(n) AS n FROM counts WHERE kind IN (${places}) AND day >= ? GROUP BY day, kind ORDER BY day`).bind(...PER_DAY, from),
+  const [[oldest], days, ...lists] = (await env.DB.batch([
+    env.DB.prepare(`SELECT MIN(day) AS day FROM counts WHERE kind IN (${places})`).bind(...PER_DAY),
+    env.DB.prepare(`SELECT day, kind, SUM(n) AS n FROM counts WHERE kind IN (${places}) AND day BETWEEN ? AND ? GROUP BY day, kind ORDER BY day`).bind(...PER_DAY, ...period),
     ...LISTS.map((kind) =>
-      env.DB.prepare("SELECT name, SUM(n) AS n FROM counts WHERE kind = ? AND day >= ? GROUP BY name ORDER BY n DESC, name LIMIT ?").bind(kind, from, LIST_LENGTH)
+      env.DB.prepare("SELECT name, SUM(n) AS n FROM counts WHERE kind = ? AND day BETWEEN ? AND ? GROUP BY name ORDER BY n DESC, name LIMIT ?").bind(kind, ...period, LIST_LENGTH)
     ),
-  ]);
+  ])).map((answer) => answer.results);
+  const first = oldest.day ?? today;
   return {
-    from: from || (days.results[0]?.day ?? to),
-    to,
-    days: days.results,
-    lists: Object.fromEntries(LISTS.map((kind, i) => [kind, lists[i].results])),
+    first, // the oldest day with any numbers
+    today,
+    from: period[0] || first,
+    to: period[1],
+    days,
+    lists: Object.fromEntries(LISTS.map((kind, i) => [kind, lists[i]])),
   };
 }
 

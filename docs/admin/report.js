@@ -5,21 +5,29 @@ function sum(days, kind) {
   return days.filter((d) => d.kind === kind).reduce((all, d) => all + d.n, 0);
 }
 
+const isLong = ({ from, to }) => (Date.parse(to) - Date.parse(from)) / 864e5 >= MOST_DAYS;
+
+// 2026-12-31 and 1 is 2027-01-01, and with -1 it is the day before
+function dayAfter(day, n) {
+  return new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+}
+
+function dayName(day, style = "long") {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: style, year: "numeric", month: style, day: "numeric" }).format(Date.parse(day));
+}
+
 // One column of the chart for every day or month, also for those when nobody came
-function columns({ from, to, days }) {
-  const byMonth = (Date.parse(to) - Date.parse(from)) / 864e5 >= MOST_DAYS;
+function columns({ from, to, days }, byMonth = isLong({ from, to })) {
   const key = (day) => (byMonth ? day.slice(0, 7) : day);
   const format = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", ...(byMonth ? { year: "numeric" } : { day: "numeric" }) });
 
   const found = new Map();
-  for (let time = Date.parse(from); time <= Date.parse(to); time += 864e5) {
-    const day = key(new Date(time).toISOString().slice(0, 10));
-    if (!found.has(day)) found.set(day, { label: format.format(time), visit: 0, unique: 0, search: 0 });
+  for (let day = from; day <= to; day = dayAfter(day, 1)) {
+    if (found.has(key(day))) continue;
+    const numbers = { visit: 0, unique: 0, search: 0, open: 0, missing: 0, letterboxd: 0 };
+    found.set(key(day), { ...(byMonth ? {} : { day }), label: format.format(Date.parse(day)), ...numbers });
   }
-  for (const { day, kind, n } of days) {
-    const column = found.get(key(day));
-    if (column && kind in column) column[kind] += n;
-  }
+  for (const { day, kind, n } of days) found.get(key(day))[kind] += n;
   return [...found.values()];
 }
 
@@ -31,4 +39,4 @@ function scale(max) {
   return Array.from({ length: Math.max(Math.ceil(max / step), 1) + 1 }, (_, i) => i * step);
 }
 
-if (typeof module !== "undefined") module.exports = { columns, scale, sum };
+if (typeof module !== "undefined") module.exports = { columns, dayAfter, dayName, scale, sum };

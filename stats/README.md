@@ -20,6 +20,13 @@ A day starts at midnight in Belgrade. Known bots are left out, and so is every b
 
 To know who was already counted, the server makes a hash of the IP address, the browser, what they did and a random salt. It deletes the salt and the hashes when the first message of the next day comes, and it never saves the IP address itself. The same person on a phone and a computer counts as two, and two people with the same browser on the same Wi-Fi can count as one.
 
+## Looking at the numbers
+
+- **Total**: "All time", or the last 7 or 30 days, with a table that has every day in its own row.
+- **One day**: click a day in the table or the chart, or choose a date. It shows the same numbers and lists for only that day, so also how many people looked for each movie. The arrows go to the day before and after.
+
+A list shows the first 10, and the rest after a click, up to 500.
+
 ## Setting it up
 
 You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and Node. In this folder:

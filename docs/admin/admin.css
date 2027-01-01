@@ -27,18 +27,29 @@ button, a { font: inherit; }
 #report header a, #logout { padding: 6px 0; background: none; border: 0; color: var(--cream); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #report header a:hover, #logout:hover { color: var(--gold); }
 
-#period { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 20px 0; }
+#period { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 20px 0; scroll-margin: 20px; }
 #period label { padding: 8px 16px; border: 2px solid var(--gold); border-radius: 8px; cursor: pointer; }
 #period label:hover { background: #2b1512; }
 #period label:has(:checked) { background: var(--red); color: #fff; }
 #period label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 2px; }
-#period input { position: absolute; opacity: 0; pointer-events: none; }
+#period [type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+#period .day { display: flex; border: 2px solid var(--gold); border-radius: 8px; overflow: hidden; }
+#period .day:focus-within { outline: 3px solid var(--cream); outline-offset: 2px; }
+#period .day > * { padding: 8px 12px; font: inherit; color: var(--cream); background: none; border: 0; outline: 0; }
+#period .day button { padding-top: 2px; font-size: 28px; line-height: 1; cursor: pointer; }
+#period .day button:hover, #period .day button:focus-visible { background: #2b1512; color: var(--gold); }
+#period .day button:disabled { background: none; color: var(--quiet); opacity: 0.4; cursor: default; }
+#period:not(:has(:checked)) .day { background: var(--red); } /* one day is shown, and it isn't today */
+#day { color-scheme: dark; }
+#day:invalid { color: #ff9c9c; }
 #problem { margin: 0 0 20px; padding: 12px 16px; background: var(--panel); border: 2px solid var(--red); border-radius: 10px; }
 
 #numbers { display: grid; gap: 16px; transition: opacity 0.15s; }
 #numbers.loading { opacity: 0.5; }
 
-/* The four big numbers, on tickets like those on the website */
+#shown { text-align: left; font-size: 19px; color: var(--gold); }
+
+/* The big numbers, on tickets like those on the website */
 #totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 #totals div {
   position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px;
@@ -63,6 +74,7 @@ section h2 { display: block; text-align: left; font-size: 17px; }
 #chart .column { position: relative; flex: 1; min-width: 0; padding: 0 1px; display: flex; align-items: flex-end; justify-content: center; }
 #chart .bar { position: relative; width: 100%; max-width: 24px; background: var(--gold); border-radius: 4px 4px 0 0; }
 #chart .column:hover .bar { background: #f0c574; }
+#chart .opens { cursor: pointer; }
 #chart .top { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: bold; }
 #chart .day { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--quiet); white-space: nowrap; }
 #chart .tip {
@@ -72,7 +84,16 @@ section h2 { display: block; text-align: left; font-size: 17px; }
 
 details summary { cursor: pointer; color: var(--quiet); font-size: 14px; width: max-content; }
 details summary:hover { color: var(--cream); }
-table { margin-top: 12px; border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Day by day */
+#days p { margin-top: 4px; font-size: 14px; color: var(--quiet); }
+#days .scroll { overflow: auto; max-height: 420px; margin-top: 12px; }
+#days button { background: none; border: 0; padding: 0; color: var(--cream); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
+#days button:hover { color: var(--gold); }
+#days thead th { position: sticky; top: 0; background: var(--panel); white-space: nowrap; }
+#days th:first-child { position: sticky; left: 0; background: var(--panel); } /* the day stays when a phone scrolls sideways */
+#days thead th:first-child { z-index: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
 th:first-child { text-align: left; }
 thead th { color: var(--quiet); }
@@ -84,7 +105,8 @@ thead th { color: var(--quiet); }
 #lists li span:first-child { overflow-wrap: anywhere; }
 #lists li b { font-variant-numeric: tabular-nums; }
 #lists li i { grid-column: 1 / -1; height: 4px; min-width: 4px; background: var(--gold); border-radius: 0 4px 4px 0; }
-#lists p { margin-top: 12px; color: var(--quiet); }
+#lists p, #lists details { margin-top: 12px; color: var(--quiet); }
+#lists details ol { color: var(--cream); }
 
 .small { margin-top: 20px; font-size: 13px; color: var(--quiet); }
 

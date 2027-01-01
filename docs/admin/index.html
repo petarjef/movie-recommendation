@@ -7,8 +7,8 @@
   <title>Box office report</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎟️</text></svg>">
   <!-- raise ?v= after changing a css or js file, the same as on the main page -->
-  <link rel="stylesheet" href="../style.css?v=22">
-  <link rel="stylesheet" href="admin.css?v=22">
+  <link rel="stylesheet" href="../style.css?v=23">
+  <link rel="stylesheet" href="admin.css?v=23">
 </head>
 <body>
   <form id="login" hidden>
@@ -28,31 +28,38 @@
       <button id="logout" type="button">Log out</button>
     </header>
     <fieldset id="period">
-      <legend class="visually-hidden">Period</legend>
+      <legend class="visually-hidden">Period or day</legend>
       <label><input type="radio" name="days" value="1">Today</label>
       <label><input type="radio" name="days" value="7" checked>7 days</label>
       <label><input type="radio" name="days" value="30">30 days</label>
       <label><input type="radio" name="days" value="0">All time</label>
+      <span class="day">
+        <button id="before" type="button" aria-label="The day before" disabled>‹</button>
+        <input id="day" type="date" aria-label="One day">
+        <button id="after" type="button" aria-label="The day after" disabled>›</button>
+      </span>
     </fieldset>
     <p id="problem" role="alert" hidden></p>
 
     <div id="numbers">
+      <h2 id="shown" aria-live="polite"></h2>
       <dl id="totals"></dl>
       <section id="visits" hidden>
         <h2></h2>
         <div id="chart" aria-hidden="true"></div>
-        <details>
-          <summary>Show as a table</summary>
-          <table></table>
-        </details>
+      </section>
+      <section id="days" hidden>
+        <h2>Day by day</h2>
+        <p>Click a day to see its movies and everything else.</p>
+        <div class="scroll"><table></table></div>
       </section>
       <div id="lists"></div>
     </div>
     <p class="small">One person counts once a day for each movie, and coming back within 30 minutes is the same visit. Somebody who comes on two days counts twice. Visits from this browser aren't counted.</p>
   </main>
 
-  <script src="../visits.js?v=22"></script>
-  <script src="report.js?v=22"></script>
-  <script src="admin.js?v=22"></script>
+  <script src="../visits.js?v=23"></script>
+  <script src="report.js?v=23"></script>
+  <script src="admin.js?v=23"></script>
 </body>
 </html>

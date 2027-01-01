@@ -36,11 +36,13 @@ function setup(changes = {}) {
     const response = await call("POST", "/login", { body: JSON.stringify({ password }) });
     return { status: response.status, token: response.ok ? (await response.json()).token : undefined };
   };
-  const stats = async (days = 7) => {
+  const read = async (query) => {
     const { token } = await login();
-    return (await call("GET", "/stats?days=" + days, { headers: { Authorization: "Bearer " + token } })).json();
+    return call("GET", "/stats?" + query, { headers: { Authorization: "Bearer " + token } });
   };
-  return { env, call, send, login, stats };
+  const stats = async (days = 7) => (await read("days=" + days)).json();
+  const statsOf = async (day) => (await read("day=" + day)).json();
+  return { env, call, send, login, read, stats, statsOf };
 }
 
 const total = (stats, kind) => stats.days.filter((d) => d.kind === kind).reduce((sum, d) => sum + d.n, 0);
@@ -185,6 +187,48 @@ test("a period includes today and ends where it should", async (t) => {
   assert.deepStrictEqual([all.from, total(all, "visit")], ["2026-12-20", 2]);
 });
 
+test("one day has only what happened on it", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-29T12:00:00Z") });
+  const { send, statsOf } = setup();
+  await send({ kind: "search", movie: 155 });
+  t.mock.timers.setTime(Date.parse("2026-12-30T12:00:00Z"));
+  for (const ip of ["1.1.1.1", "2.2.2.2"]) await send({ kind: "search", movie: 78 }, { ip });
+  await send({ kind: "search", movie: 157336 });
+  await send({ kind: "open", movie: 155 });
+  await send({ kind: "missing", text: "some movie" });
+  await send({ kind: "letterboxd" });
+  t.mock.timers.setTime(Date.parse("2026-12-31T12:00:00Z"));
+  await send({ kind: "search", movie: 78 });
+  await send({ kind: "letterboxd" });
+
+  const found = await statsOf("2026-12-30");
+  assert.deepStrictEqual([found.from, found.to], ["2026-12-30", "2026-12-30"]);
+  assert.deepStrictEqual(["search", "open", "missing", "letterboxd"].map((kind) => total(found, kind)), [3, 1, 1, 1]);
+  assert.deepStrictEqual(found.lists.search, [{ name: "78", n: 2 }, { name: "157336", n: 1 }]);
+  assert.deepStrictEqual(found.lists.open, [{ name: "155", n: 1 }]);
+  assert.deepStrictEqual(found.lists.missing, [{ name: "some movie", n: 1 }]);
+});
+
+test("says which days can be chosen", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-20T12:00:00Z") });
+  const { send, stats, statsOf } = setup();
+  await send({ kind: "visit" });
+  t.mock.timers.setTime(Date.parse("2026-12-31T12:00:00Z"));
+  for (const found of [await stats(7), await statsOf("2026-12-25")])
+    assert.deepStrictEqual([found.first, found.today], ["2026-12-20", "2026-12-31"]);
+});
+
+test("a day that isn't a date is refused", async () => {
+  const { read } = setup();
+  for (const day of ["", "yesterday", "2026-13-01", "2026-12-30T10:00"]) assert.strictEqual((await read("day=" + day)).status, 400);
+});
+
+test("the lists have more than the first ten movies", async () => {
+  const { send, stats } = setup();
+  for (let movie = 1; movie <= 25; movie++) await send({ kind: "search", movie });
+  assert.strictEqual((await stats(1)).lists.search.length, 25);
+});
+
 test("a day starts at midnight in Belgrade", () => {
   assert.strictEqual(dayOf(Date.parse("2026-12-30T22:59:00Z")), "2026-12-30");
   assert.strictEqual(dayOf(Date.parse("2026-12-30T23:00:00Z")), "2026-12-31");
@@ -193,7 +237,8 @@ test("a day starts at midnight in Belgrade", () => {
 test("an empty database works too", async () => {
   const found = await setup().stats(0);
   assert.deepStrictEqual(found.days, []);
-  assert.strictEqual(found.from, found.to);
+  assert.match(found.today, /^\d{4}-\d\d-\d\d$/);
+  assert.deepStrictEqual([found.from, found.to, found.first], [found.today, found.today, found.today]);
 });
 
 test("the numbers are only for the admin", async () => {
